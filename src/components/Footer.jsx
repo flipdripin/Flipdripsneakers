@@ -4,18 +4,24 @@ import { useStore } from '../context/StoreContext'
 import { CONTACT } from '../data/contact'
 import { Logo } from './Navbar'
 import { Arrow, Instagram, Mail, Phone, WhatsApp } from './Icons'
+import { track } from '../lib/track'
 
 export default function Footer() {
   const [email, setEmail] = useState('')
-  const { toast } = useStore()
-  const subscribe = (e) => {
+  const { toast, subscribe: saveSubscriber } = useStore()
+  const subscribe = async (e) => {
     e.preventDefault()
     if (!/^\S+@\S+\.\S+$/.test(email)) return toast('Enter a valid email', 'err')
-    toast("You're on the list. First dibs on every drop.")
-    setEmail('')
+    try {
+      await saveSubscriber(email.trim())
+      toast("You're on the list. First dibs on every drop.")
+      setEmail('')
+    } catch {
+      toast('Could not subscribe right now. Try again.', 'err')
+    }
   }
   return (
-    <footer className="footer">
+    <footer className="footer" onClick={(e) => { const a = e.target.closest('a[href^="http"], a[href^="tel:"], a[href^="mailto:"]'); if (a) track('contact_click', { href: a.getAttribute('href').split('?')[0], where: 'footer' }) }}>
       <div className="container footer-grid">
         <div>
           <Logo light />

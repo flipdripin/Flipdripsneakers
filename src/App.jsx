@@ -8,6 +8,8 @@ import Toasts from './components/Toasts'
 import HelpBubble from './components/HelpBubble'
 import Page from './components/Page'
 import { useLenis } from './components/SmoothScroll'
+import { useEffect } from 'react'
+import { track } from './lib/track'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
 import Product from './pages/Product'
@@ -28,6 +30,7 @@ export default function App() {
   // Old page fades out first, then we jump to the top before the new one fades in.
   const toTop = () => (lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0))
   const wrap = (el) => <Page>{el}</Page>
+  useEffect(() => { track('page_view', { referrer: document.referrer || null }) }, [location.pathname, location.search])
   return (
     <>
       <AnnouncementBar />

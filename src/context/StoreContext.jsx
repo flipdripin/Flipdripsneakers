@@ -1,5 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { findById, FREE_SHIPPING_OVER, PROMO_CODES, SHIPPING_FEE } from '../data/products'
+import { supabase } from '../lib/supabase'
+import { setTrackedUser, track } from '../lib/track'
 
 const StoreContext = createContext(null)
 
@@ -18,27 +20,39 @@ function usePersisted(key, initial) {
   return [value, setValue]
 }
 
-const DEFAULT_USER = {
-  name: 'Guest Sneakerhead',
-  email: 'you@example.com',
-  phone: '+91 98765 43210',
-  size: 9,
-  loggedIn: false,
-  joined: '2026-12-09',
-  addresses: [
-    { id: 'a1', label: 'Home', line1: '21 Linking Road', line2: 'Bandra West', city: 'Mumbai', state: 'Maharashtra', pin: '400050', default: true },
-  ],
-}
+const GUEST = { name: 'Guest Sneakerhead', email: '', phone: '', size: 9, addresses: [], prefs: { drops: true, restock: true, sms: false } }
+
+// DB row → the shape the pages use.
+const toAddress = (a) => ({ id: a.id, label: a.label, line1: a.line1, line2: a.line2 || '', city: a.city, state: a.state || '', pin: a.pin, default: a.is_default })
+const toOrder = (o) => ({
+  id: o.id,
+  date: o.created_at,
+  items: (o.order_items || []).map((i) => ({ id: i.product_id, size: Number(i.size), qty: i.qty, price: i.unit_price })),
+  total: o.total,
+  status: o.status,
+  payment: o.payment_method,
+  shipTo: o.ship_to,
+})
+const cartKey = (id, size) => `${id}-${size}`
 
 export function StoreProvider({ children }) {
   const [cart, setCart] = usePersisted('kv.cart', [])
   const [wishlist, setWishlist] = usePersisted('kv.wishlist', [])
-  const [user, setUser] = usePersisted('kv.user', DEFAULT_USER)
-  const [orders, setOrders] = usePersisted('kv.orders', [])
+  const [guest, setGuest] = usePersisted('fd.guest', GUEST)
+  const [guestOrders, setGuestOrders] = usePersisted('kv.orders', [])
   const [recent, setRecent] = usePersisted('kv.recent', [])
   const [promo, setPromo] = usePersisted('kv.promo', null)
   const [cartOpen, setCartOpen] = useState(false)
   const [toasts, setToasts] = useState([])
+
+  const [session, setSession] = useState(null)
+  const [authReady, setAuthReady] = useState(!supabase)
+  const [profile, setProfile] = useState(null)
+  const [addresses, setAddresses] = useState([])
+  const [dbOrders, setDbOrders] = useState([])
+  const uid = session?.user?.id || null
+  const uidRef = useRef(null)
+  uidRef.current = uid
 
   const toast = useCallback((msg, kind = 'ok') => {
     const id = Math.random().toString(36).slice(2)
@@ -46,44 +60,135 @@ export function StoreProvider({ children }) {
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2600)
   }, [])
 
+  const dbError = useCallback((error, what) => {
+    if (!error) return false
+    console.warn(`[FlipDrip] ${what}:`, error.message)
+    return true
+  }, [])
+
+  // ── Auth session ──
+  useEffect(() => {
+    if (!supabase) return
+    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setAuthReady(true) })
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    return () => sub.subscription.unsubscribe()
+  }, [])
+
+  const loadOrders = useCallback(async (id) => {
+    const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('user_id', id).order('created_at', { ascending: false })
+    if (!dbError(error, 'load orders')) setDbOrders(data.map(toOrder))
+  }, [dbError])
+
+  // ── Load the signed-in account, merging in what was done as a guest ──
+  useEffect(() => {
+    setTrackedUser(uid)
+    if (!supabase || !uid) { setProfile(null); setAddresses([]); setDbOrders([]); return }
+    let cancelled = false
+    ;(async () => {
+      const [p, a, c, w] = await Promise.all([
+        supabase.from('profiles').select('*').eq('id', uid).single(),
+        supabase.from('addresses').select('*').eq('user_id', uid).order('created_at'),
+        supabase.from('cart_items').select('product_id, size, qty').eq('user_id', uid),
+        supabase.from('wishlist_items').select('product_id').eq('user_id', uid).order('created_at'),
+      ])
+      if (cancelled) return
+      if (!dbError(p.error, 'load profile')) setProfile(p.data)
+      if (!dbError(a.error, 'load addresses')) setAddresses(a.data.map(toAddress))
+
+      if (!dbError(c.error, 'load cart')) {
+        const saved = c.data.map((r) => ({ key: cartKey(r.product_id, Number(r.size)), id: r.product_id, size: Number(r.size), qty: r.qty }))
+        setCart((local) => {
+          const merged = new Map(saved.map((l) => [l.key, l]))
+          local.forEach((l) => { if (!merged.has(l.key)) merged.set(l.key, l) })
+          return [...merged.values()].filter((l) => findById(l.id))
+        })
+        // Push guest-cart lines the account didn't have yet.
+        const local = JSON.parse(localStorage.getItem('kv.cart') || '[]')
+        const extra = local.filter((l) => findById(l.id) && !saved.some((s) => s.key === l.key))
+        if (extra.length)
+          supabase.from('cart_items').upsert(extra.map((l) => ({ user_id: uid, product_id: l.id, size: l.size, qty: l.qty })))
+            .then(({ error }) => dbError(error, 'merge cart'))
+      }
+      if (!dbError(w.error, 'load wishlist')) {
+        const saved = w.data.map((r) => r.product_id)
+        const local = JSON.parse(localStorage.getItem('kv.wishlist') || '[]')
+        const extra = local.filter((id) => !saved.includes(id) && findById(id))
+        setWishlist([...saved, ...extra])
+        if (extra.length)
+          supabase.from('wishlist_items').upsert(extra.map((product_id) => ({ user_id: uid, product_id })))
+            .then(({ error }) => dbError(error, 'merge wishlist'))
+      }
+      loadOrders(uid)
+      supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(() => {})
+    })()
+    return () => { cancelled = true }
+  }, [uid, dbError, loadOrders, setCart, setWishlist])
+
+  // ── Cart (kept in the browser for speed, mirrored to the DB when signed in) ──
+  const saveLine = useCallback((id, size, qty) => {
+    const u = uidRef.current
+    if (!supabase || !u) return
+    const q = qty > 0
+      ? supabase.from('cart_items').upsert({ user_id: u, product_id: id, size, qty, updated_at: new Date().toISOString() })
+      : supabase.from('cart_items').delete().match({ user_id: u, product_id: id, size })
+    q.then(({ error }) => dbError(error, 'save cart'))
+  }, [dbError])
+
   const addToCart = useCallback(
     (product, size, qty = 1) => {
-      setCart((c) => {
-        const key = `${product.id}-${size}`
-        const hit = c.find((x) => x.key === key)
-        if (hit) return c.map((x) => (x.key === key ? { ...x, qty: Math.min(x.qty + qty, 5) } : x))
-        return [...c, { key, id: product.id, size, qty }]
-      })
+      const key = cartKey(product.id, size)
+      const hit = cart.find((x) => x.key === key)
+      const newQty = Math.min((hit?.qty || 0) + qty, 5)
+      saveLine(product.id, size, newQty)
+      setCart((c) => (c.some((x) => x.key === key) ? c.map((x) => (x.key === key ? { ...x, qty: newQty } : x)) : [...c, { key, id: product.id, size, qty: newQty }]))
+      track('add_to_cart', { product_id: product.id, name: product.name, size, qty, price: product.price })
       setCartOpen(true)
     },
-    [setCart],
+    [cart, saveLine, setCart],
   )
 
-  const setQty = (key, qty) =>
-    setCart((c) => (qty <= 0 ? c.filter((x) => x.key !== key) : c.map((x) => (x.key === key ? { ...x, qty: Math.min(qty, 5) } : x))))
-  const removeFromCart = (key) => setCart((c) => c.filter((x) => x.key !== key))
-  const changeSize = (key, size) =>
-    setCart((c) => {
-      const item = c.find((x) => x.key === key)
-      if (!item) return c
-      const newKey = `${item.id}-${size}`
-      const rest = c.filter((x) => x.key !== key && x.key !== newKey)
-      const merged = c.find((x) => x.key === newKey)
-      return [...rest, { ...item, key: newKey, size, qty: Math.min(item.qty + (merged?.qty || 0), 5) }]
-    })
+  const setQty = (key, qty) => {
+    const item = cart.find((x) => x.key === key)
+    if (!item) return
+    const q = Math.min(qty, 5)
+    saveLine(item.id, item.size, q)
+    track(q <= 0 ? 'remove_from_cart' : 'cart_qty_changed', { product_id: item.id, size: item.size, qty: q })
+    setCart((c) => (q <= 0 ? c.filter((x) => x.key !== key) : c.map((x) => (x.key === key ? { ...x, qty: q } : x))))
+  }
+  const removeFromCart = (key) => setQty(key, 0)
+  const changeSize = (key, size) => {
+    const item = cart.find((x) => x.key === key)
+    if (!item || item.size === size) return
+    const newKey = cartKey(item.id, size)
+    const merged = cart.find((x) => x.key === newKey)
+    const qty = Math.min(item.qty + (merged?.qty || 0), 5)
+    saveLine(item.id, item.size, 0)
+    saveLine(item.id, size, qty)
+    track('cart_size_changed', { product_id: item.id, from: item.size, to: size })
+    setCart((c) => [...c.filter((x) => x.key !== key && x.key !== newKey), { ...item, key: newKey, size, qty }])
+  }
 
+  // ── Wishlist ──
   const toggleWish = (id) => {
     const has = wishlist.includes(id)
     setWishlist((w) => (has ? w.filter((x) => x !== id) : [...w, id]))
+    if (supabase && uid) {
+      const q = has
+        ? supabase.from('wishlist_items').delete().match({ user_id: uid, product_id: id })
+        : supabase.from('wishlist_items').upsert({ user_id: uid, product_id: id })
+      q.then(({ error }) => dbError(error, 'save wishlist'))
+    }
+    track(has ? 'wishlist_remove' : 'wishlist_add', { product_id: id })
     toast(has ? 'Removed from wishlist' : 'Saved to wishlist ♥')
   }
 
-  const viewed = useCallback((id) => setRecent((r) => [id, ...r.filter((x) => x !== id)].slice(0, 8)), [setRecent])
+  const viewed = useCallback((id) => {
+    setRecent((r) => [id, ...r.filter((x) => x !== id)].slice(0, 8))
+    track('product_view', { product_id: id, name: findById(id)?.name })
+  }, [setRecent])
 
-  const lines = useMemo(
-    () => cart.map((l) => ({ ...l, product: findById(l.id) })).filter((l) => l.product),
-    [cart],
-  )
+  // ── Totals (display; the database recalculates when the order is placed) ──
+  const lines = useMemo(() => cart.map((l) => ({ ...l, product: findById(l.id) })).filter((l) => l.product), [cart])
   const count = lines.reduce((s, l) => s + l.qty, 0)
   const subtotal = lines.reduce((s, l) => s + l.qty * l.product.price, 0)
   const savings = lines.reduce((s, l) => s + l.qty * (l.product.mrp - l.product.price), 0)
@@ -96,34 +201,134 @@ export function StoreProvider({ children }) {
 
   const applyPromo = (code) => {
     const c = code.trim().toUpperCase()
-    if (!PROMO_CODES[c]) return false
-    setPromo(c)
-    return true
+    const ok = !!PROMO_CODES[c]
+    track(ok ? 'promo_applied' : 'promo_invalid', { code: c })
+    if (ok) setPromo(c)
+    return ok
   }
 
-  const placeOrder = (details) => {
-    const id = 'FD' + Date.now().toString().slice(-7)
-    const order = {
-      id,
-      date: new Date().toISOString(),
-      items: lines.map(({ id, size, qty, product }) => ({ id, size, qty, price: product.price })),
-      total,
-      status: 'Processing',
-      ...details,
+  // ── Orders: priced and saved by the database ──
+  const placeOrder = async ({ shipTo, payment }) => {
+    const items = lines.map(({ id, size, qty }) => ({ product_id: id, size, qty }))
+    let order
+    if (supabase) {
+      const { data, error } = await supabase.rpc('place_order', { p_items: items, p_ship_to: shipTo, p_payment: payment, p_promo: promo })
+      if (error) throw new Error(error.message)
+      order = { id: data.id, date: data.created_at, total: data.total, status: 'Placed' }
+    } else {
+      order = { id: 'FD' + Date.now().toString().slice(-7), date: new Date().toISOString(), total, status: 'Placed' }
     }
-    setOrders((o) => [order, ...o])
+    order = { ...order, items: lines.map(({ id, size, qty, product }) => ({ id, size, qty, price: product.price })), payment, shipTo }
+    if (uid) setDbOrders((o) => [order, ...o])
+    else setGuestOrders((o) => [order, ...o])
     setCart([])
     setPromo(null)
-    return id
+    return order.id
+  }
+
+  // ── Account ──
+  const signUp = async ({ name, email, password }) => {
+    const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { full_name: name }, emailRedirectTo: `${location.origin}/profile` } })
+    if (error) throw error
+    track('sign_up', { email, needs_confirmation: !data.session })
+    return { needsConfirmation: !data.session }
+  }
+  const signIn = async ({ email, password }) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
+    if (error) throw error
+    track('sign_in', { email })
+  }
+  const resetPassword = async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/profile?tab=settings` })
+    if (error) throw error
+    track('password_reset_requested', { email })
+  }
+  const changePassword = async (password) => {
+    const { error } = await supabase.auth.updateUser({ password })
+    if (error) throw error
+    track('password_changed')
+  }
+  const signOut = async () => {
+    track('sign_out')
+    if (supabase) await supabase.auth.signOut()
+    setCart([]); setWishlist([]); setPromo(null)
+  }
+
+  const user = useMemo(() => {
+    if (uid) {
+      const email = profile?.email || session.user.email
+      return {
+        loggedIn: true,
+        id: uid,
+        name: profile?.full_name || email.split('@')[0],
+        email,
+        phone: profile?.phone || '',
+        size: Number(profile?.shoe_size) || 9,
+        prefs: profile?.prefs || GUEST.prefs,
+        joined: profile?.created_at || session.user.created_at,
+        addresses,
+      }
+    }
+    return { ...GUEST, ...guest, loggedIn: false, joined: null }
+  }, [uid, profile, session, addresses, guest])
+
+  const updateProfile = async ({ name, phone, size, prefs }) => {
+    track('profile_updated')
+    if (!uid) return setGuest((g) => ({ ...g, name, phone, size, ...(prefs && { prefs }) }))
+    const patch = { full_name: name, phone, shoe_size: size }
+    if (prefs) patch.prefs = prefs
+    const { data, error } = await supabase.from('profiles').update(patch).eq('id', uid).select().single()
+    if (error) throw error
+    setProfile(data)
+  }
+
+  const addAddress = async (a) => {
+    const isDefault = !user.addresses.length
+    track('address_added', { city: a.city })
+    if (!uid) return setGuest((g) => ({ ...g, addresses: [...(g.addresses || []), { ...a, id: 'a' + Date.now(), default: isDefault }] }))
+    const { data, error } = await supabase.from('addresses')
+      .insert({ user_id: uid, label: a.label || 'Home', line1: a.line1, line2: a.line2, city: a.city, state: a.state, pin: a.pin, is_default: isDefault })
+      .select().single()
+    if (error) throw error
+    setAddresses((list) => [...list, toAddress(data)])
+  }
+  const removeAddress = async (id) => {
+    track('address_removed')
+    if (!uid) return setGuest((g) => ({ ...g, addresses: g.addresses.filter((a) => a.id !== id) }))
+    const { error } = await supabase.from('addresses').delete().eq('id', id)
+    if (error) throw error
+    setAddresses((list) => list.filter((a) => a.id !== id))
+  }
+  const setDefaultAddress = async (id) => {
+    if (!uid) return setGuest((g) => ({ ...g, addresses: g.addresses.map((a) => ({ ...a, default: a.id === id })) }))
+    const { error } = await supabase.from('addresses').update({ is_default: true }).eq('id', id)
+    if (error) throw error
+    setAddresses((list) => list.map((a) => ({ ...a, default: a.id === id })))
+  }
+
+  // ── Forms that only write ──
+  const subscribe = async (email) => {
+    track('newsletter_subscribe')
+    if (!supabase) return
+    const { error } = await supabase.from('newsletter_subscribers').insert({ email: email.toLowerCase(), user_id: uid })
+    if (error && error.code !== '23505') throw error // 23505 = already subscribed
+  }
+  const sendMessage = async ({ name, email, message }) => {
+    track('support_message')
+    if (!supabase) return
+    const { error } = await supabase.from('support_messages').insert({ name, email, message, user_id: uid })
+    if (error) throw error
   }
 
   const value = {
     cart: lines, count, subtotal, savings, shipping, total, promo, promoOff, promoInfo,
     addToCart, setQty, removeFromCart, changeSize, applyPromo, clearPromo: () => setPromo(null),
     wishlist, toggleWish,
-    user, setUser,
-    orders, placeOrder,
+    user, authReady, cloud: !!supabase,
+    signUp, signIn, signOut, resetPassword, changePassword, updateProfile, addAddress, removeAddress, setDefaultAddress,
+    orders: uid ? dbOrders : guestOrders, placeOrder,
     recent, viewed,
+    subscribe, sendMessage,
     cartOpen, setCartOpen,
     toasts, toast,
   }

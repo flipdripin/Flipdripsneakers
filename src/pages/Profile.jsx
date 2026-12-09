@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
@@ -19,14 +19,14 @@ const STATUS = ['Placed', 'Legit check', 'Shipped', 'Delivered']
 export default function Profile() {
   const [params, setParams] = useSearchParams()
   const tab = params.get('tab') || 'overview'
-  const { user, setUser, orders, wishlist, toast } = useStore()
+  const { user, signOut, orders, wishlist, toast, authReady } = useStore()
   const navigate = useNavigate()
   const initials = user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
   const spent = orders.reduce((s, o) => s + o.total, 0)
   const tier = spent > 50000 ? 'Grail' : spent > 15000 ? 'Heat' : 'Rookie'
 
-  const logout = () => {
-    setUser({ ...user, loggedIn: false })
+  const logout = async () => {
+    await signOut()
     toast('Signed out')
     navigate('/login')
   }
@@ -38,7 +38,11 @@ export default function Profile() {
         <div>
           <span className="eyebrow">{user.loggedIn ? 'Welcome back' : 'Guest profile'}</span>
           <h1 className="display">{user.name}</h1>
-          <p className="muted">{user.email} · Member since {new Date(user.joined).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</p>
+          <p className="muted">
+            {user.loggedIn
+              ? <>{user.email} · Member since {new Date(user.joined).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}</>
+              : authReady ? 'Sign in to save your bag, wishlist and orders across devices.' : 'Loading…'}
+          </p>
         </div>
         <div className="tier">
           <small>Vault tier</small>
@@ -57,7 +61,7 @@ export default function Profile() {
               <Icon width={18} /> <span>{l}</span>
             </button>
           ))}
-          <button onClick={logout}><Logout width={18} /> <span>Sign out</span></button>
+          {user.loggedIn && <button onClick={logout}><Logout width={18} /> <span>Sign out</span></button>}
         </nav>
         <AnimatePresence mode="wait">
           <motion.div key={tab} className="profile-panel" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.25 }}>
@@ -101,14 +105,13 @@ export default function Profile() {
 }
 
 function OrderCard({ o }) {
-  // Demo: status advances with order age (minutes).
-  const age = (Date.now() - new Date(o.date)) / 60000
-  const stage = age > 30 ? 3 : age > 10 ? 2 : age > 2 ? 1 : 0
+  const cancelled = o.status === 'Cancelled'
+  const stage = Math.max(0, STATUS.indexOf(o.status === 'Processing' ? 'Placed' : o.status))
   return (
     <div className="order-card">
       <div className="row-between">
         <div><strong>#{o.id}</strong><small className="muted"> · {new Date(o.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>
-        <span className="tag tag--dark">{STATUS[stage]}</span>
+        <span className="tag tag--dark">{cancelled ? 'Cancelled' : STATUS[stage]}</span>
       </div>
       <div className="order-thumbs">
         {o.items.map((it, i) => {
@@ -118,7 +121,7 @@ function OrderCard({ o }) {
       </div>
       <div className="track">
         {STATUS.map((s, i) => (
-          <div key={s} className={`track-step ${i <= stage ? 'on' : ''}`}><span /><small>{s}</small></div>
+          <div key={s} className={`track-step ${!cancelled && i <= stage ? 'on' : ''}`}><span /><small>{s}</small></div>
         ))}
       </div>
       <div className="row-between"><small className="muted">{o.items.reduce((s, i) => s + i.qty, 0)} items · {o.payment}</small><strong>{formatINR(o.total)}</strong></div>
@@ -127,19 +130,23 @@ function OrderCard({ o }) {
 }
 
 function Addresses() {
-  const { user, setUser, toast } = useStore()
+  const { user, addAddress, removeAddress, setDefaultAddress, toast } = useStore()
   const [adding, setAdding] = useState(false)
   const [f, setF] = useState({ label: 'Work', line1: '', line2: '', city: '', state: '', pin: '' })
+  const run = async (fn, ok) => {
+    try { await fn(); if (ok) toast(ok) } catch (ex) { toast(ex.message || 'Could not save. Try again.', 'err') }
+  }
   const save = (e) => {
     e.preventDefault()
     if (!f.line1 || !f.city || !/^\d{6}$/.test(f.pin)) return toast('Fill address, city and a 6-digit pincode', 'err')
-    setUser({ ...user, addresses: [...user.addresses, { ...f, id: 'a' + Date.now(), default: !user.addresses.length }] })
-    setAdding(false)
-    setF({ label: 'Work', line1: '', line2: '', city: '', state: '', pin: '' })
-    toast('Address saved')
+    run(async () => {
+      await addAddress(f)
+      setAdding(false)
+      setF({ label: 'Work', line1: '', line2: '', city: '', state: '', pin: '' })
+    }, 'Address saved')
   }
-  const setDefault = (id) => setUser({ ...user, addresses: user.addresses.map((a) => ({ ...a, default: a.id === id })) })
-  const remove = (id) => setUser({ ...user, addresses: user.addresses.filter((a) => a.id !== id) })
+  const setDefault = (id) => run(() => setDefaultAddress(id))
+  const remove = (id) => run(() => removeAddress(id), 'Address removed')
   return (
     <>
       <div className="row-between"><h3>Saved addresses</h3><button className="btn btn--outline btn--sm" onClick={() => setAdding(!adding)}><Plus width={14} /> Add new</button></div>
@@ -154,6 +161,7 @@ function Addresses() {
         )}
       </AnimatePresence>
       <div className="addr-grid">
+        {!user.addresses.length && !adding && <p className="muted">No saved addresses yet.</p>}
         {user.addresses.map((a) => (
           <motion.div layout key={a.id} className={`addr ${a.default ? 'addr--default' : ''}`}>
             <div className="row-between"><strong>{a.label}</strong>{a.default && <span className="tag tag--dark">Default</span>}</div>
@@ -170,20 +178,31 @@ function Addresses() {
 }
 
 function Settings() {
-  const { user, setUser, toast } = useStore()
-  const [f, setF] = useState({ name: user.name, email: user.email, phone: user.phone, size: user.size })
-  const [prefs, setPrefs] = useState({ drops: true, restock: true, sms: false })
-  const save = (e) => {
+  const { user, updateProfile, changePassword, toast } = useStore()
+  const [f, setF] = useState({ name: user.name, phone: user.phone, size: user.size })
+  const [prefs, setPrefs] = useState(user.prefs || { drops: true, restock: true, sms: false })
+  const [pw, setPw] = useState('')
+  const [busy, setBusy] = useState(false)
+  // Refill once the profile arrives from the database.
+  useEffect(() => { setF({ name: user.name, phone: user.phone, size: user.size }); if (user.prefs) setPrefs(user.prefs) }, [user.name, user.phone, user.size, user.prefs])
+  const save = async (e) => {
     e.preventDefault()
-    setUser({ ...user, ...f, size: Number(f.size) })
-    toast('Profile updated')
+    setBusy(true)
+    try {
+      await updateProfile({ name: f.name.trim(), phone: f.phone.trim(), size: Number(f.size), prefs })
+      toast('Profile updated')
+    } catch (ex) { toast(ex.message || 'Could not save', 'err') } finally { setBusy(false) }
+  }
+  const savePw = async () => {
+    if (pw.length < 6) return toast('Password needs 6+ characters', 'err')
+    try { await changePassword(pw); setPw(''); toast('Password changed') } catch (ex) { toast(ex.message, 'err') }
   }
   return (
     <form onSubmit={save}>
       <h3>Personal details</h3>
       <div className="form-grid">
         <label className="field"><span>Full name</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>
-        <label className="field"><span>Email</span><input value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        <label className="field"><span>Email</span><input value={user.email} disabled /></label>
         <label className="field"><span>Phone</span><input value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} /></label>
         <label className="field"><span>My sneaker size (UK)</span>
           <select value={f.size} onChange={(e) => setF({ ...f, size: e.target.value })}>{SIZES.map((s) => <option key={s}>{s}</option>)}</select>
@@ -196,7 +215,16 @@ function Settings() {
           <button type="button" className={`toggle ${prefs[k] ? 'toggle--on' : ''}`} onClick={() => setPrefs({ ...prefs, [k]: !prefs[k] })}><motion.span layout /></button>
         </label>
       ))}
-      <button className="btn btn--dark">Save changes</button>
+      <button className="btn btn--dark" disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
+      {user.loggedIn && (
+        <>
+          <h3>Change password</h3>
+          <div className="promo">
+            <input type="password" autoComplete="new-password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password (6+ characters)" />
+            <button type="button" className="btn btn--outline btn--sm" onClick={savePw}>Update</button>
+          </div>
+        </>
+      )}
     </form>
   )
 }

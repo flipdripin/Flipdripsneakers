@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { CONTACT } from '../data/contact'
 import { Close, Instagram, Mail, Phone, WhatsApp } from './Icons'
+import { track } from '../lib/track'
 
 const OPTIONS = [
   { href: CONTACT.whatsappHref, label: 'Chat on WhatsApp', sub: CONTACT.whatsappDisplay, Icon: WhatsApp, cls: 'wa', external: true },
@@ -20,7 +21,7 @@ export default function HelpBubble() {
             <strong>Hey sneakerhead 👋</strong>
             <p>Sizing, an order or a legit check? We usually reply within minutes.</p>
             {OPTIONS.map(({ href, label, sub, Icon, cls, external }, i) => (
-              <motion.a key={label} href={href} className="help-opt" initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0, transition: { delay: 0.05 * i } }} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              <motion.a key={label} href={href} className="help-opt" onClick={() => track('contact_click', { channel: cls, where: 'chat_bubble' })} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0, transition: { delay: 0.05 * i } }} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>
                 <span className={`help-opt-icon help-opt-icon--${cls}`}><Icon width={18} height={18} /></span>
                 <span><b>{label}</b><small>{sub}</small></span>
               </motion.a>
@@ -28,7 +29,7 @@ export default function HelpBubble() {
           </motion.div>
         )}
       </AnimatePresence>
-      <motion.button className="help-fab" whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }} onClick={() => setOpen((o) => !o)} aria-label={open ? 'Close contact options' : 'Contact FlipDrip'}>
+      <motion.button className="help-fab" whileHover={{ scale: 1.08 }} whileTap={{ scale: 0.92 }} onClick={() => { if (!open) track('chat_bubble_open'); setOpen((o) => !o) }} aria-label={open ? 'Close contact options' : 'Contact FlipDrip'}>
         {open ? <Close /> : <WhatsApp width={28} height={28} />}
       </motion.button>
     </div>

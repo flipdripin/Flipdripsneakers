@@ -5,7 +5,8 @@ import { findById, formatINR } from '../data/products'
 import Img, { preload } from './Img'
 import { Arrow, ArrowLeft } from './Icons'
 
-const DURATION = 6500
+const DURATION = 6000 // every slide gets exactly this long
+const HERO_SIZES = '(max-width: 700px) 100vw, (max-width: 1400px) 92vw, 1300px'
 
 const SLIDES = [
   { img: '1552346154-21d32810aba3', product: 14, kicker: 'Drop of the week', title: ['Step into', 'greatness.'], copy: 'Bred toe, buttery leather and a low-cut silhouette that goes with everything. Verified by hand, shipped in a day.', pos: '60% 50%' },
@@ -18,23 +19,41 @@ const SLIDES = [
 
 export default function HeroSlider() {
   const [[i, dir], setState] = useState([0, 1])
-  const [paused, setPaused] = useState(false)
-  const timer = useRef(null)
+  const [hovered, setHovered] = useState(false)
+  const [hidden, setHidden] = useState(false) // tab in background or hero scrolled away
+  const [ready, setReady] = useState(true) // waiting for the next photo to decode
+  const section = useRef(null)
+  const switching = useRef(0)
   const n = SLIDES.length
+  const paused = hovered || hidden || !ready
 
-  const go = useCallback((next, d) => setState(([cur]) => [((next % n) + n) % n, d ?? (next > cur ? 1 : -1)]), [n])
-  const nextSlide = useCallback(() => setState(([cur]) => [(cur + 1) % n, 1]), [n])
-  const prevSlide = useCallback(() => setState(([cur]) => [(cur - 1 + n) % n, -1]), [n])
+  // Change slide only once the target photo is decoded (max 1.2s wait), so the
+  // wipe never reveals an empty frame and every slide gets its full time.
+  const show = useCallback((target, d) => {
+    const token = ++switching.current
+    setReady(false)
+    Promise.race([preload(SLIDES[target].img, 1800, 1000, HERO_SIZES), new Promise((r) => setTimeout(r, 1200))]).then(() => {
+      if (token !== switching.current) return
+      setState([target, d])
+      setReady(true)
+    })
+  }, [])
+  const go = (k) => k !== i && show(k, k > i ? 1 : -1)
+  const nextSlide = useCallback(() => show((i + 1) % n, 1), [i, n, show])
+  const prevSlide = useCallback(() => show((i - 1 + n) % n, -1), [i, n, show])
 
   useEffect(() => {
-    SLIDES.forEach((sl) => preload(sl.img, 1800, 1000))
+    // Current and next first, then the rest.
+    preload(SLIDES[0].img, 1800, 1000, HERO_SIZES).then(() => SLIDES.slice(1).forEach((sl) => preload(sl.img, 1800, 1000, HERO_SIZES)))
   }, [])
 
   useEffect(() => {
-    if (paused) return
-    timer.current = setTimeout(nextSlide, DURATION)
-    return () => clearTimeout(timer.current)
-  }, [i, paused, nextSlide])
+    const onVis = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', onVis)
+    const io = new IntersectionObserver(([e]) => setHidden(!e.isIntersecting || document.hidden), { threshold: 0.25 })
+    if (section.current) io.observe(section.current)
+    return () => { document.removeEventListener('visibilitychange', onVis); io.disconnect() }
+  }, [])
 
   useEffect(() => {
     const onKey = (e) => {
@@ -51,7 +70,14 @@ export default function HeroSlider() {
   const to = product ? `/product/${product.slug}` : s.to
 
   return (
-    <section className="hero container" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} aria-roledescription="carousel">
+    <section
+      ref={section}
+      className="hero container"
+      // Mouse only: on phones a tap would otherwise "hover" and stop autoplay for good.
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
+      aria-roledescription="carousel"
+    >
       <div className="hero-stage">
         <AnimatePresence initial={false} custom={dir}>
           <motion.div
@@ -75,7 +101,7 @@ export default function HeroSlider() {
             }}
           >
             <motion.div className="hero-photo" initial={{ scale: 1.18 }} animate={{ scale: 1.02 }} transition={{ duration: DURATION / 1000 + 1.5, ease: 'linear' }}>
-              <Img id={s.img} w={1800} h={1000} eager alt={product?.name || s.label} style={{ '--pos': s.pos }} />
+              <Img id={s.img} w={1800} h={1000} sizes={HERO_SIZES} eager alt={product?.name || s.label} style={{ '--pos': s.pos }} />
             </motion.div>
             <div className="hero-shade" />
             <div className="hero-copy">
@@ -125,7 +151,7 @@ export default function HeroSlider() {
               {sl.kicker}
             </span>
             <span className="hero-tab-bar">
-              {k === i && <span key={`${i}-${paused}`} className="hero-tab-fill" style={{ animationDuration: `${DURATION}ms`, animationPlayState: paused ? 'paused' : 'running' }} />}
+              {k === i && <span key={i} className="hero-tab-fill" onAnimationEnd={nextSlide} style={{ '--dur': `${DURATION}ms`, animationDuration: `${DURATION}ms`, animationPlayState: paused ? 'paused' : 'running' }} />}
               {k < i && <span className="hero-tab-fill hero-tab-fill--done" />}
             </span>
           </button>

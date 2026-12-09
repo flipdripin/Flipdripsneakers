@@ -15,7 +15,23 @@ const FAQ = [
 
 export default function Help() {
   const [open, setOpen] = useState('shipping')
-  const { toast } = useStore()
+  const { toast, sendMessage } = useStore()
+  const [sending, setSending] = useState(false)
+  const send = async (e) => {
+    e.preventDefault()
+    const form = e.target
+    const d = Object.fromEntries(new FormData(form))
+    setSending(true)
+    try {
+      await sendMessage({ name: d.name, email: d.email, message: d.order ? `Order: ${d.order}\n\n${d.message}` : d.message })
+      form.reset()
+      toast("Message sent. We'll reply within a few hours.")
+    } catch {
+      toast('Could not send. Please WhatsApp us instead.', 'err')
+    } finally {
+      setSending(false)
+    }
+  }
   return (
     <div className="container section help-page">
       <h1 className="display">Help centre</h1>
@@ -36,7 +52,7 @@ export default function Help() {
             <tbody>{SIZES.map((s) => <tr key={s}><td>{s}</td><td>{sizeIn(s, 'US')}</td><td>{sizeIn(s, 'EU')}</td><td>{ukToCm(s)}</td></tr>)}</tbody>
           </table>
         </div>
-        <form className="contact-card" onSubmit={(e) => { e.preventDefault(); e.target.reset(); toast("Message sent. We'll reply within a few hours.") }}>
+        <form className="contact-card" onSubmit={send}>
           <h3>Contact us</h3>
           <div className="contact-rows">
             <a href={CONTACT.phoneHref}><Phone width={18} /> <span><small>Phone</small>{CONTACT.phoneDisplay}</span></a>
@@ -45,11 +61,11 @@ export default function Help() {
             <a href={CONTACT.instagramHref} target="_blank" rel="noopener noreferrer"><Instagram width={18} /> <span><small>Instagram</small>{CONTACT.instagramHandle}</span></a>
           </div>
           <h4>Or write to us</h4>
-          <label className="field"><span>Name</span><input required /></label>
-          <label className="field"><span>Email</span><input type="email" required /></label>
-          <label className="field"><span>Order number (optional)</span><input /></label>
-          <label className="field"><span>Message</span><textarea rows={4} required /></label>
-          <button className="btn btn--dark btn--block">Send message</button>
+          <label className="field"><span>Name</span><input name="name" required /></label>
+          <label className="field"><span>Email</span><input name="email" type="email" required /></label>
+          <label className="field"><span>Order number (optional)</span><input name="order" /></label>
+          <label className="field"><span>Message</span><textarea name="message" rows={4} maxLength={3800} required /></label>
+          <button className="btn btn--dark btn--block" disabled={sending}>{sending ? 'Sending…' : 'Send message'}</button>
           <small className="muted">Mon–Sat, 10am–8pm IST</small>
         </form>
       </div>

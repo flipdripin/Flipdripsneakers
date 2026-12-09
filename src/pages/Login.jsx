@@ -1,26 +1,62 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
 import { LIFESTYLE } from '../data/products'
 import Img from '../components/Img'
 
+// Supabase error messages → friendlier copy.
+const friendly = (msg = '') => {
+  if (/invalid login credentials/i.test(msg)) return 'Wrong email or password.'
+  if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox for the link.'
+  if (/already registered|already been registered/i.test(msg)) return 'An account with this email already exists. Sign in instead.'
+  if (/rate limit|too many/i.test(msg)) return 'Too many attempts. Please wait a minute and try again.'
+  return msg || 'Something went wrong. Please try again.'
+}
+
 export default function Login() {
-  const [mode, setMode] = useState('in')
+  const [mode, setMode] = useState('in') // in | up | reset
   const [f, setF] = useState({ name: '', email: '', password: '' })
   const [err, setErr] = useState('')
-  const { user, setUser, toast } = useStore()
+  const [info, setInfo] = useState('')
+  const [busy, setBusy] = useState(false)
+  const { user, signIn, signUp, resetPassword, toast, cloud } = useStore()
   const navigate = useNavigate()
-  const submit = (e) => {
+
+  useEffect(() => { if (user.loggedIn) navigate('/profile', { replace: true }) }, [user.loggedIn, navigate])
+
+  const switchMode = (m) => { setMode(m); setErr(''); setInfo('') }
+
+  const submit = async (e) => {
     e.preventDefault()
+    setErr(''); setInfo('')
+    if (!cloud) return setErr('Accounts are not connected yet (missing Supabase settings).')
     if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Enter a valid email')
-    if (f.password.length < 6) return setErr('Password needs 6+ characters')
+    if (mode !== 'reset' && f.password.length < 6) return setErr('Password needs 6+ characters')
     if (mode === 'up' && !f.name.trim()) return setErr('Tell us your name')
-    const name = mode === 'up' ? f.name : user.name === 'Guest Sneakerhead' ? f.email.split('@')[0] : user.name
-    setUser({ ...user, name, email: f.email, loggedIn: true })
-    toast(mode === 'up' ? 'Welcome to the vault 🎉' : 'Signed in')
-    navigate('/profile')
+    setBusy(true)
+    try {
+      if (mode === 'up') {
+        const { needsConfirmation } = await signUp({ name: f.name.trim(), email: f.email.trim(), password: f.password })
+        if (needsConfirmation) {
+          setInfo(`Almost there! We sent a confirmation link to ${f.email}. Click it, then sign in.`)
+          switchModeKeepInfo('in')
+        } else toast('Welcome to FlipDrip 🎉')
+      } else if (mode === 'reset') {
+        await resetPassword(f.email.trim())
+        setInfo(`If an account exists for ${f.email}, a reset link is on its way.`)
+      } else {
+        await signIn({ email: f.email.trim(), password: f.password })
+        toast('Signed in')
+      }
+    } catch (ex) {
+      setErr(friendly(ex.message))
+    } finally {
+      setBusy(false)
+    }
   }
+  const switchModeKeepInfo = (m) => { setMode(m); setErr('') }
+
   return (
     <div className="container auth">
       <div className="auth-art">
@@ -28,25 +64,35 @@ export default function Login() {
           <Img id={LIFESTYLE.wall} w={900} h={700} eager alt="Sneaker wall" />
         </motion.div>
         <h2 className="display">Join the vault.</h2>
-        <p>Early access to drops, saved sizes, faster checkout and order tracking.</p>
+        <p>Early access to drops, saved sizes, faster checkout and order tracking on every device.</p>
       </div>
       <form className="auth-form" onSubmit={submit}>
-        <div className="seg seg--wide">
-          <button type="button" className={mode === 'in' ? 'on' : ''} onClick={() => { setMode('in'); setErr('') }}>Sign in</button>
-          <button type="button" className={mode === 'up' ? 'on' : ''} onClick={() => { setMode('up'); setErr('') }}>Create account</button>
-        </div>
+        {mode !== 'reset' ? (
+          <div className="seg seg--wide">
+            <button type="button" className={mode === 'in' ? 'on' : ''} onClick={() => switchMode('in')}>Sign in</button>
+            <button type="button" className={mode === 'up' ? 'on' : ''} onClick={() => switchMode('up')}>Create account</button>
+          </div>
+        ) : (
+          <h3>Reset your password</h3>
+        )}
         <AnimatePresence initial={false}>
           {mode === 'up' && (
             <motion.label className="field" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
-              <span>Full name</span><input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+              <span>Full name</span><input autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
             </motion.label>
           )}
         </AnimatePresence>
-        <label className="field"><span>Email</span><input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-        <label className="field"><span>Password</span><input type="password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        <label className="field"><span>Email</span><input type="email" autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+        {mode !== 'reset' && (
+          <label className="field"><span>Password</span><input type="password" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+        )}
         {err && <p className="err-text">{err}</p>}
-        <button className="btn btn--dark btn--block">{mode === 'in' ? 'Sign in' : 'Create account'}</button>
-        <small className="muted">Demo only: any email and a 6+ character password works. Nothing leaves your browser.</small>
+        {info && <p className="ok-text">{info}</p>}
+        <button className="btn btn--dark btn--block" disabled={busy}>
+          {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}
+        </button>
+        {mode === 'in' && <button type="button" className="link-btn" onClick={() => switchMode('reset')}>Forgot password?</button>}
+        {mode === 'reset' && <button type="button" className="link-btn" onClick={() => switchMode('in')}>← Back to sign in</button>}
       </form>
     </div>
   )

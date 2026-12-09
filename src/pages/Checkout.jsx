@@ -6,6 +6,7 @@ import { formatINR } from '../data/products'
 import Img from '../components/Img'
 import { OrderSummary } from './Cart'
 import { Check, Lock } from '../components/Icons'
+import { track } from '../lib/track'
 
 const STEPS = ['Shipping', 'Payment', 'Review']
 const PAYMENTS = [
@@ -19,10 +20,11 @@ export default function Checkout() {
   const navigate = useNavigate()
   const def = user.addresses.find((a) => a.default) || user.addresses[0] || {}
   const [step, setStep] = useState(0)
-  const [ship, setShip] = useState({ name: user.name, phone: user.phone, email: user.email, line1: def.line1 || '', line2: def.line2 || '', city: def.city || '', state: def.state || '', pin: def.pin || '' })
+  const [ship, setShip] = useState({ name: user.loggedIn ? user.name : '', phone: user.phone, email: user.email, line1: def.line1 || '', line2: def.line2 || '', city: def.city || '', state: def.state || '', pin: def.pin || '' })
   const [pay, setPay] = useState('upi')
   const [errors, setErrors] = useState({})
   const [placing, setPlacing] = useState(false)
+  const [placeErr, setPlaceErr] = useState('')
 
   if (!cart.length)
     return (
@@ -45,14 +47,19 @@ export default function Checkout() {
   }
   const next = () => {
     if (step === 0 && !validate()) return
+    track('checkout_step', { step: STEPS[step + 1] })
     setStep((s) => s + 1)
   }
-  const place = () => {
+  const place = async () => {
     setPlacing(true)
-    setTimeout(() => {
-      const id = placeOrder({ shipTo: ship, payment: PAYMENTS.find((p) => p[0] === pay)[1] })
+    setPlaceErr('')
+    try {
+      const id = await placeOrder({ shipTo: ship, payment: PAYMENTS.find((p) => p[0] === pay)[1] })
       navigate(`/order/${id}`)
-    }, 1200)
+    } catch (ex) {
+      setPlaceErr(ex.message || 'Could not place the order. Please try again.')
+      setPlacing(false)
+    }
   }
   const field = (k, label, props = {}) => (
     <label className={`field ${errors[k] ? 'field--err' : ''}`}>
@@ -141,6 +148,7 @@ export default function Checkout() {
               )}
             </motion.div>
           </AnimatePresence>
+          {placeErr && <p className="err-text">{placeErr}</p>}
           <div className="checkout-nav">
             {step > 0 ? <button className="btn btn--ghost" onClick={() => setStep(step - 1)}>Back</button> : <Link to="/cart" className="btn btn--ghost">Back to bag</Link>}
             {step < 2 ? (
