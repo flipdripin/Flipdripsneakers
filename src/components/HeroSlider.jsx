@@ -6,6 +6,8 @@ import Img, { preload } from './Img'
 import { Arrow, ArrowLeft } from './Icons'
 
 const DURATION = 6000 // every slide gets exactly this long
+const WIPE = 1.1 // seconds
+const EASE = [0.76, 0, 0.24, 1]
 const HERO_SIZES = '(max-width: 700px) 100vw, (max-width: 1400px) 92vw, 1300px'
 
 const SLIDES = [
@@ -85,9 +87,12 @@ export default function HeroSlider() {
             className="hero-slide"
             custom={dir}
             variants={{
-              enter: (d) => ({ clipPath: d > 0 ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)' }),
-              center: { clipPath: 'inset(0 0% 0 0%)', transition: { duration: 0.9, ease: [0.77, 0, 0.18, 1] } },
-              exit: { opacity: 1, transition: { duration: 0.9 } },
+              // New slide wipes in on top…
+              enter: (d) => ({ clipPath: d > 0 ? 'inset(0% 0% 0% 100%)' : 'inset(0% 100% 0% 0%)', x: 0, zIndex: 2, filter: 'brightness(1)' }),
+              center: { clipPath: 'inset(0% 0% 0% 0%)', x: 0, zIndex: 2, filter: 'brightness(1)', transition: { duration: WIPE, ease: EASE } },
+              // …while the old one stays underneath, drifting away and dimming with the same timing.
+              // (It must animate real values, or it is removed instantly and the stage shows through.)
+              exit: (d) => ({ clipPath: 'inset(0% 0% 0% 0%)', x: d > 0 ? '-16%' : '16%', zIndex: 1, filter: 'brightness(0.5)', transition: { duration: WIPE, ease: EASE } }),
             }}
             initial="enter"
             animate="center"
@@ -100,7 +105,12 @@ export default function HeroSlider() {
               else if (info.offset.x > 80 || info.velocity.x > 500) prevSlide()
             }}
           >
-            <motion.div className="hero-photo" initial={{ scale: 1.18 }} animate={{ scale: 1.02 }} transition={{ duration: DURATION / 1000 + 1.5, ease: 'linear' }}>
+            <motion.div
+              className="hero-photo"
+              initial={{ scale: 1.16, x: dir > 0 ? '6%' : '-6%' }}
+              animate={{ scale: 1.03, x: '0%' }}
+              transition={{ scale: { duration: DURATION / 1000 + WIPE + 0.5, ease: 'linear' }, x: { duration: WIPE + 0.2, ease: EASE } }}
+            >
               <Img id={s.img} w={1800} h={1000} sizes={HERO_SIZES} eager alt={product?.name || s.label} style={{ '--pos': s.pos }} />
             </motion.div>
             <div className="hero-shade" />
