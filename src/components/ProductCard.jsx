@@ -6,7 +6,7 @@ import { SIZES, discount, formatINR } from '../data/products'
 import Img, { preload } from './Img'
 import { Bolt, Heart, Star, Truck } from './Icons'
 
-export default function ProductCard({ product: p, index = 0 }) {
+export default function ProductCard({ product: p, index = 0, inRail = false }) {
   const { wishlist, toggleWish, addToCart, toast } = useStore()
   const [quick, setQuick] = useState(false)
   const wished = wishlist.includes(p.id)
@@ -15,7 +15,8 @@ export default function ProductCard({ product: p, index = 0 }) {
   return (
     <motion.article
       className="card"
-      initial={{ opacity: 0, y: 24 }}
+      // In sideways rails, cards only fade in: sliding up would make them jump vertically while swiping.
+      initial={{ opacity: 0, y: inRail ? 0 : 24 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '-40px' }}
       transition={{ duration: 0.5, delay: (index % 5) * 0.06 }}

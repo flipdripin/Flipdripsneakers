@@ -45,7 +45,7 @@ export default function ProductRail({ title, subtitle, products, viewAll, chips,
         )}
         <div className="rail-track" ref={track} onScroll={update}>
           {products.map((p, i) => (
-            <div className="rail-item" key={p.id}><ProductCard product={p} index={i} /></div>
+            <div className="rail-item" key={p.id}><ProductCard product={p} index={i} inRail /></div>
           ))}
         </div>
         <div className="rail-foot">
