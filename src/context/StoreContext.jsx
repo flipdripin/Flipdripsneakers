@@ -31,6 +31,8 @@ const toOrder = (o) => ({
   total: o.total,
   status: o.status,
   payment: o.payment_method,
+  paymentStatus: o.payment_status,
+  amountPaid: o.amount_paid,
   shipTo: o.ship_to,
 })
 const cartKey = (id, size) => `${id}-${size}`
@@ -76,7 +78,7 @@ export function StoreProvider({ children }) {
 
   const loadOrders = useCallback(async (id) => {
     const { data, error } = await supabase.from('orders').select('*, order_items(*)').eq('user_id', id).order('created_at', { ascending: false })
-    if (!dbError(error, 'load orders')) setDbOrders(data.map(toOrder))
+    if (!dbError(error, 'load orders')) setDbOrders(data.filter((o) => o.status !== 'Awaiting payment').map(toOrder))
   }, [dbError])
 
   // ── Load the signed-in account, merging in what was done as a guest ──
@@ -208,21 +210,27 @@ export function StoreProvider({ children }) {
   }
 
   // ── Orders: priced and saved by the database ──
-  const placeOrder = async ({ shipTo, payment }) => {
+  // Step 1: create the order in the database (prices and total computed there). It starts as
+  // "Awaiting payment"; the bag is kept until payment succeeds so a cancelled payment loses nothing.
+  const createOrder = async ({ shipTo, payment }) => {
     const items = lines.map(({ id, size, qty }) => ({ product_id: id, size, qty }))
     let order
     if (supabase) {
       const { data, error } = await supabase.rpc('place_order', { p_items: items, p_ship_to: shipTo, p_payment: payment, p_promo: promo })
       if (error) throw new Error(error.message)
-      order = { id: data.id, date: data.created_at, total: data.total, status: 'Placed' }
+      order = { id: data.id, date: data.created_at, total: data.total, status: 'Awaiting payment' }
     } else {
       order = { id: 'FD' + Date.now().toString().slice(-7), date: new Date().toISOString(), total, status: 'Placed' }
     }
-    order = { ...order, items: lines.map(({ id, size, qty, product }) => ({ id, size, qty, price: product.price })), payment, shipTo }
-    if (uid) setDbOrders((o) => [order, ...o])
-    else setGuestOrders((o) => [order, ...o])
+    return { ...order, items: lines.map(({ id, size, qty, product }) => ({ id, size, qty, price: product.price })), payment, shipTo }
+  }
+  // Step 2: once paid, record it in the account and empty the bag.
+  const completeOrder = (order) => {
+    if (uid) setDbOrders((o) => [order, ...o.filter((x) => x.id !== order.id)])
+    else setGuestOrders((o) => [order, ...o.filter((x) => x.id !== order.id)])
     setCart([])
     setPromo(null)
+    track('order_paid', { order_id: order.id, total: order.total, amount_paid: order.amountPaid })
     return order.id
   }
 
@@ -331,7 +339,7 @@ export function StoreProvider({ children }) {
     wishlist, toggleWish,
     user, authReady, cloud: !!supabase,
     signUp, signIn, signOut, resetPassword, changePassword, resendConfirmation, updateProfile, addAddress, removeAddress, setDefaultAddress,
-    orders: uid ? dbOrders : guestOrders, placeOrder,
+    orders: uid ? dbOrders : guestOrders, createOrder, completeOrder, payOnline: !!supabase,
     recent, viewed,
     subscribe, sendMessage,
     cartOpen, setCartOpen,

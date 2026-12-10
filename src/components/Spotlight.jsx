@@ -21,7 +21,7 @@ export default function Spotlight({ product, image, kicker, title, copy, ghost, 
           <p>{copy}</p>
           <div className="spot-ctas">
             <Link to={`/product/${product.slug}`} className="btn btn--pill" style={{ background: cta, color: ctaInk }}>Shop now <Arrow width={16} height={16} /></Link>
-            <small>100% authentic · 9-step legit check<br />Free shipping · Partial COD</small>
+            <small>100% authentic · 9-step legit check<br />Free shipping · COD: 50% advance</small>
           </div>
         </motion.div>
         <motion.div className="spot-photo" initial={{ clipPath: 'inset(12% 12% 12% 12% round 24px)' }} whileInView={{ clipPath: 'inset(0% 0% 0% 0% round 24px)' }} viewport={{ once: true, margin: '-80px' }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}>

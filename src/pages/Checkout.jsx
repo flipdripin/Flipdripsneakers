@@ -7,24 +7,27 @@ import Img from '../components/Img'
 import { OrderSummary } from './Cart'
 import { Check, Lock } from '../components/Icons'
 import { track } from '../lib/track'
+import { payForOrder, PaymentCancelled } from '../lib/razorpay'
 
 const STEPS = ['Shipping', 'Payment', 'Review']
 const PAYMENTS = [
-  ['upi', 'UPI', 'GPay, PhonePe, Paytm'],
-  ['card', 'Credit / Debit card', 'Visa, Mastercard, RuPay'],
-  ['cod', 'Partial cash on delivery', 'Pay ₹500 now, rest on delivery'],
+  ['online', 'Pay online', 'UPI, cards, netbanking & wallets via Razorpay'],
+  ['cod', 'Partial cash on delivery', '50% to be paid in advance, rest on delivery'],
 ]
+const advanceOf = (total) => Math.ceil(total / 2)
 
 export default function Checkout() {
-  const { cart, user, placeOrder, total } = useStore()
+  const { cart, user, createOrder, completeOrder, payOnline, total } = useStore()
   const navigate = useNavigate()
   const def = user.addresses.find((a) => a.default) || user.addresses[0] || {}
   const [step, setStep] = useState(0)
   const [ship, setShip] = useState({ name: user.loggedIn ? user.name : '', phone: user.phone, email: user.email, line1: def.line1 || '', line2: def.line2 || '', city: def.city || '', state: def.state || '', pin: def.pin || '' })
-  const [pay, setPay] = useState('upi')
+  const [pay, setPay] = useState('online')
   const [errors, setErrors] = useState({})
   const [placing, setPlacing] = useState(false)
   const [placeErr, setPlaceErr] = useState('')
+  // The order created for this bag, kept so a cancelled payment can be retried without a duplicate order.
+  const [pending, setPending] = useState(null)
 
   if (!cart.length)
     return (
@@ -50,14 +53,35 @@ export default function Checkout() {
     track('checkout_step', { step: STEPS[step + 1] })
     setStep((s) => s + 1)
   }
+  const bagKey = JSON.stringify([cart.map((l) => [l.key, l.qty]), pay, ship, total])
   const place = async () => {
     setPlacing(true)
     setPlaceErr('')
+    const method = PAYMENTS.find((p) => p[0] === pay)[1]
     try {
-      const id = await placeOrder({ shipTo: ship, payment: PAYMENTS.find((p) => p[0] === pay)[1] })
-      navigate(`/order/${id}`)
+      let order = pending?.bagKey === bagKey ? pending.order : null
+      if (!order) {
+        order = await createOrder({ shipTo: ship, payment: method })
+        setPending({ bagKey, order })
+      }
+      track('payment_started', { order_id: order.id, method: pay })
+      if (payOnline) {
+        const res = await payForOrder(order.id, { description: pay === 'cod' ? `50% advance · Order #${order.id}` : `Order #${order.id}` })
+        order = { ...order, status: res.order.status, total: res.order.total, paymentStatus: res.order.payment_status, amountPaid: res.order.amount_paid }
+      }
+      setPending(null)
+      completeOrder(order)
+      navigate(`/order/${order.id}`)
     } catch (ex) {
-      setPlaceErr(ex.message || 'Could not place the order. Please try again.')
+      if (ex instanceof PaymentCancelled) {
+        track('payment_cancelled', { method: pay })
+        setPlaceErr(`${ex.message} Your bag is saved, tap Pay to try again.`)
+      } else if (ex.paid) {
+        setPending(null)
+        setPlaceErr('This order is already paid. Check your orders.')
+      } else {
+        setPlaceErr(ex.message || 'Could not place the order. Please try again.')
+      }
       setPlacing(false)
     }
   }
@@ -117,15 +141,10 @@ export default function Checkout() {
                       <div><strong>{t}</strong><small>{d}</small></div>
                     </button>
                   ))}
-                  {pay === 'card' && (
-                    <motion.div className="form-grid" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                      <label className="field field--full"><span>Card number</span><input placeholder="4242 4242 4242 4242" /></label>
-                      <label className="field"><span>Expiry</span><input placeholder="MM/YY" /></label>
-                      <label className="field"><span>CVV</span><input placeholder="•••" /></label>
-                    </motion.div>
+                  {pay === 'cod' && (
+                    <p className="cod-split">Pay <strong>{formatINR(advanceOf(total))}</strong> now (50% advance) · <strong>{formatINR(total - advanceOf(total))}</strong> on delivery</p>
                   )}
-                  {pay === 'upi' && <label className="field"><span>UPI ID</span><input placeholder="name@upi" /></label>}
-                  <p className="secure"><Lock width={14} /> Demo store: no payment is taken.</p>
+                  <p className="secure"><Lock width={14} /> {payOnline ? 'Secured by Razorpay. You pay on the next step.' : 'Demo mode: no payment is taken.'}</p>
                 </>
               )}
               {step === 2 && (
@@ -135,7 +154,7 @@ export default function Checkout() {
                     <small className="eyebrow">Ship to</small>
                     <p>{ship.name} · {ship.phone}<br />{ship.line1}{ship.line2 && `, ${ship.line2}`}, {ship.city}, {ship.state} {ship.pin}</p>
                     <small className="eyebrow">Payment</small>
-                    <p>{PAYMENTS.find((p) => p[0] === pay)[1]}</p>
+                    <p>{PAYMENTS.find((p) => p[0] === pay)[1]}{pay === 'cod' && <><br />{formatINR(advanceOf(total))} advance now · {formatINR(total - advanceOf(total))} on delivery</>}</p>
                   </div>
                   {cart.map((l) => (
                     <div key={l.key} className="mini-line">
@@ -155,7 +174,7 @@ export default function Checkout() {
               <button className="btn btn--dark" onClick={next}>Continue to {STEPS[step + 1].toLowerCase()}</button>
             ) : (
               <button className="btn btn--gold" onClick={place} disabled={placing}>
-                {placing ? <span className="spinner" /> : `Place order · ${formatINR(total)}`}
+                {placing ? <span className="spinner" /> : pay === 'cod' ? `Pay ${formatINR(advanceOf(total))} advance` : `Pay ${formatINR(total)}`}
               </button>
             )}
           </div>

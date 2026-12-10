@@ -38,7 +38,6 @@ export default function ProductCard({ product: p, index = 0, inRail = false }) {
         </motion.button>
         <Link to={`/product/${p.slug}`} className="card-art" aria-label={p.name}>
           <Img id={p.image} w={560} h={560} alt={p.name} className="card-img" />
-          <Img id={p.gallery[1]} w={560} h={560} alt="" className="card-img card-img--alt" />
         </Link>
         <span className="card-ship"><Truck width={13} height={13} /> Free shipping</span>
         <button className="quick-btn" onClick={() => setQuick(true)}>Quick add</button>

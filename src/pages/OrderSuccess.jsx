@@ -28,7 +28,14 @@ export default function OrderSuccess() {
               </motion.div>
             )
           })}
-          <div className="row-between total"><strong>Total paid</strong><strong>{formatINR(o.total)}</strong></div>
+          {o.paymentStatus === 'advance_paid' ? (
+            <>
+              <div className="row-between total"><strong>Advance paid</strong><strong>{formatINR(o.amountPaid)}</strong></div>
+              <div className="row-between"><span>Pay on delivery</span><span>{formatINR(o.total - o.amountPaid)}</span></div>
+            </>
+          ) : (
+            <div className="row-between total"><strong>{o.paymentStatus === 'paid' ? 'Total paid' : 'Order total'}</strong><strong>{formatINR(o.total)}</strong></div>
+          )}
         </div>
       )}
       <div className="hero-ctas">

@@ -3,7 +3,7 @@ const ITEMS = [
   'Free shipping over ₹5,000',
   'Use code KICK10 for 10% off',
   'Delivery across India in 15–25 days',
-  'Cash on delivery available',
+  'Partial COD: 50% advance, rest on delivery',
   'Instant ship: dispatched in 24 hrs',
 ]
 

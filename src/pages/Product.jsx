@@ -152,7 +152,7 @@ export default function Product() {
               <input value={pin} onChange={(e) => { setPin(e.target.value); setEta(null) }} placeholder="Enter pincode for delivery date" maxLength={6} />
               <button className="link-btn">Check</button>
             </form>
-            {eta && <p className={eta === 'err' ? 'err-text' : 'ok-text'}>{eta === 'err' ? 'Enter a valid 6-digit pincode' : `Arrives between ${eta} · COD available`}</p>}
+            {eta && <p className={eta === 'err' ? 'err-text' : 'ok-text'}>{eta === 'err' ? 'Enter a valid 6-digit pincode' : `Arrives between ${eta} · COD: 50% advance, rest on delivery`}</p>}
 
             <div className="pdp-perks">
               <span><Shield width={18} /> 9-step legit check</span>
