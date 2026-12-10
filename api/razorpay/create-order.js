@@ -16,7 +16,7 @@ export async function POST(req) {
   if (order.payment_status === 'paid' || order.payment_status === 'advance_paid') return json({ error: 'This order is already paid', paid: true }, 409)
 
   const amount = dueNow(order)
-  if (amount < 1) return json({ error: 'Nothing to pay on this order' }, 400)
+  if (amount * 100 < 100) return json({ error: 'Amount must be at least ₹1 (100 paise)' }, 400)
 
   // Reuse the Razorpay order on retries, as long as it is still open for the same amount.
   let rOrder = null
@@ -31,7 +31,7 @@ export async function POST(req) {
         body: { amount: amount * 100, currency: 'INR', receipt: order.id, notes: { flipdrip_order_id: order.id, payment_method: order.payment_method } },
       })
     } catch (ex) {
-      return json({ error: ex.message }, 502)
+      return json({ error: ex.message }, ex.status || 500)
     }
     const { error: upErr } = await db.from('orders').update({ razorpay_order_id: rOrder.id, amount_due_now: amount }).eq('id', order.id)
     if (upErr) return json({ error: upErr.message }, 500)

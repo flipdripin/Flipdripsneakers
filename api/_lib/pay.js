@@ -51,7 +51,10 @@ export async function rzp(path, { method = 'GET', body } = {}) {
     body: body ? JSON.stringify(body) : undefined,
   })
   const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data?.error?.description || `Razorpay error ${res.status}`)
+  if (!res.ok) {
+    const auth = res.status === 401
+    throw Object.assign(new Error(auth ? 'Razorpay rejected the API keys (check RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET).' : data?.error?.description || `Razorpay error ${res.status}`), { status: auth ? 401 : 500 })
+  }
   return data
 }
 

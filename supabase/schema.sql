@@ -299,3 +299,10 @@ create unique index if not exists orders_razorpay_payment_idx on public.orders (
 
 -- Customers can read their orders but never write payment columns: there is no
 -- insert/update policy for them on orders, and place_order() leaves these at defaults.
+
+-- The payment server (Vercel functions, service_role key) reads order totals and marks orders paid.
+-- Newer Supabase projects don't grant table access to service_role automatically, so grant it here.
+grant usage on schema public to service_role;
+grant select, update on public.orders to service_role;
+grant select on public.order_items, public.products to service_role;
+grant insert on public.activity_log to service_role;
