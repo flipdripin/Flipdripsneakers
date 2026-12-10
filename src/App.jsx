@@ -1,4 +1,5 @@
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { useStore } from './context/StoreContext'
 import { AnimatePresence } from 'framer-motion'
 import AnnouncementBar from './components/AnnouncementBar'
 import Navbar from './components/Navbar'
@@ -30,6 +31,19 @@ export default function App() {
   // Old page fades out first, then we jump to the top before the new one fades in.
   const toTop = () => (lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0))
   const wrap = (el) => <Page>{el}</Page>
+  const navigate = useNavigate()
+  const { toast } = useStore()
+  useEffect(() => {
+    const h = new URLSearchParams(window.location.hash.slice(1))
+    if (h.get('error') || h.get('error_code')) {
+      sessionStorage.setItem('fd.authError', h.get('error_code') || h.get('error'))
+      history.replaceState(null, '', window.location.pathname)
+      navigate('/login', { replace: true })
+    } else if (h.get('type') === 'signup' && h.get('access_token')) {
+      toast('Email confirmed. Welcome to FlipDrip 🎉')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   useEffect(() => { track('page_view', { referrer: document.referrer || null }) }, [location.pathname, location.search])
   return (
     <>

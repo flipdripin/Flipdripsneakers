@@ -1,9 +1,9 @@
 import Reveal from './Reveal'
-import { Lock, Return, Shield, Truck } from './Icons'
+import { Box, Lock, Shield, Truck } from './Icons'
 
 const PERKS = [
   [Truck, 'Free shipping', 'On orders over ₹5,000'],
-  [Return, '7-day returns', 'Hassle-free exchanges'],
+  [Box, 'Delivery in 15–25 days', 'Tracked to your door'],
   [Shield, '100% authentic', '9-step legit check'],
   [Lock, 'Secure payments', 'UPI, cards, COD'],
 ]

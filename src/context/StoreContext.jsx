@@ -233,6 +233,11 @@ export function StoreProvider({ children }) {
     track('sign_up', { email, needs_confirmation: !data.session })
     return { needsConfirmation: !data.session }
   }
+  const resendConfirmation = async (email) => {
+    const { error } = await supabase.auth.resend({ type: 'signup', email, options: { emailRedirectTo: `${location.origin}/profile` } })
+    if (error) throw error
+    track('confirmation_resent')
+  }
   const signIn = async ({ email, password }) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) throw error
@@ -325,7 +330,7 @@ export function StoreProvider({ children }) {
     addToCart, setQty, removeFromCart, changeSize, applyPromo, clearPromo: () => setPromo(null),
     wishlist, toggleWish,
     user, authReady, cloud: !!supabase,
-    signUp, signIn, signOut, resetPassword, changePassword, updateProfile, addAddress, removeAddress, setDefaultAddress,
+    signUp, signIn, signOut, resetPassword, changePassword, resendConfirmation, updateProfile, addAddress, removeAddress, setDefaultAddress,
     orders: uid ? dbOrders : guestOrders, placeOrder,
     recent, viewed,
     subscribe, sendMessage,

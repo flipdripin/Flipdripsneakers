@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { PRODUCTS, SIZES, discount, findBySlug, formatINR, sizeIn, FREE_SHIPPING_OVER } from '../data/products'
+import { PRODUCTS, SIZES, DELIVERY, discount, findBySlug, formatINR, sizeIn, FREE_SHIPPING_OVER } from '../data/products'
 import Img from '../components/Img'
 import SizeGuide from '../components/SizeGuide'
 import ProductRail from '../components/ProductRail'
 import QtyStepper from '../components/QtyStepper'
-import { Arrow, Bag, Box, Heart, Pin, Return, Ruler, Shield, Star, Truck, Plus, Minus, Check } from '../components/Icons'
+import { Arrow, Bag, Box, Clock, Heart, Lock, Pin, Ruler, Shield, Star, Truck, Plus, Minus, Check } from '../components/Icons'
 import NotFound from './NotFound'
 
 
@@ -61,8 +61,8 @@ export default function Product() {
   const checkPin = (e) => {
     e.preventDefault()
     if (!/^\d{6}$/.test(pin)) return setEta('err')
-    const d = new Date(); d.setDate(d.getDate() + (p.tags.includes('instant') ? 2 : 5))
-    setEta(d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }))
+    const fmt = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) }
+    setEta(`${fmt(DELIVERY.min)} – ${fmt(DELIVERY.max)}`)
   }
 
   return (
@@ -122,7 +122,7 @@ export default function Product() {
                 const out = p.soldOut.includes(s)
                 return (
                   <motion.button key={s} whileTap={{ scale: 0.92 }} disabled={out} className={`size ${size === s ? 'size--on' : ''} ${out ? 'size--out' : ''}`} onClick={() => setSize(s)}>
-                    {sizeIn(s, system)}
+                    {sizeIn(s, system, p.brand)}
                     {user.size === s && !out && <i className="size-dot" title="Your saved size" />}
                   </motion.button>
                 )
@@ -152,12 +152,12 @@ export default function Product() {
               <input value={pin} onChange={(e) => { setPin(e.target.value); setEta(null) }} placeholder="Enter pincode for delivery date" maxLength={6} />
               <button className="link-btn">Check</button>
             </form>
-            {eta && <p className={eta === 'err' ? 'err-text' : 'ok-text'}>{eta === 'err' ? 'Enter a valid 6-digit pincode' : `Delivered by ${eta} · COD available`}</p>}
+            {eta && <p className={eta === 'err' ? 'err-text' : 'ok-text'}>{eta === 'err' ? 'Enter a valid 6-digit pincode' : `Arrives between ${eta} · COD available`}</p>}
 
             <div className="pdp-perks">
               <span><Shield width={18} /> 9-step legit check</span>
-              <span><Truck width={18} /> {p.tags.includes('instant') ? 'Ships in 24 hrs' : 'Ships in 3–5 days'}</span>
-              <span><Return width={18} /> 7-day returns</span>
+              <span><Truck width={18} /> Delivery in {DELIVERY.label}</span>
+              <span><Lock width={18} /> Secure payments</span>
               <span><Box width={18} /> Original box</span>
             </div>
 
@@ -165,7 +165,7 @@ export default function Product() {
               {[
                 ['desc', 'Description', `The ${p.name} in ${p.colorway}. A ${p.category.toLowerCase()} staple that earns its place in any rotation, brand new and deadstock with the original box and accessories.`],
                 ['details', 'Details', `Brand: ${p.brand} · Category: ${p.category} · Colourway: ${p.colorway} · Condition: Brand new, deadstock · Style: FD-${1000 + p.id}`],
-                ['ship', 'Shipping & returns', 'Free shipping over ₹5,000. Instant-ship pairs leave in 24 hours; others in 3–5 business days. Returns or exchanges accepted within 7 days if unworn with tags.'],
+                ['ship', 'Shipping', `Delivery timeline: ${DELIVERY.label} from order, tracked all the way. Free shipping over ₹5,000.`],
                 ['auth', 'Authenticity', 'Every pair passes our 9-step legit check and ships with a tamper-proof FlipDrip tag. If it is not authentic, you get 2x your money back.'],
               ].map(([k, t, d]) => (
                 <div key={k} className="acc-item">
@@ -173,6 +173,12 @@ export default function Product() {
                   <AnimatePresence initial={false}>
                     {open === k && <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>{d}</motion.p>}
                   </AnimatePresence>
+                  {k === 'desc' && (
+                    <div className="delivery-line">
+                      <Clock width={18} />
+                      <span><small>Delivery timeline</small><strong>{DELIVERY.label}</strong></span>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -182,7 +188,7 @@ export default function Product() {
         <Reviews product={p} />
       </div>
       <ProductRail title="You may also like" products={related} />
-      <AnimatePresence>{guide && <SizeGuide onClose={() => setGuide(false)} />}</AnimatePresence>
+      <AnimatePresence>{guide && <SizeGuide brand={p.brand} highlight={size} onClose={() => setGuide(false)} />}</AnimatePresence>
     </>
   )
 }

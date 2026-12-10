@@ -20,7 +20,31 @@ export default function Login() {
   const [err, setErr] = useState('')
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
-  const { user, signIn, signUp, resetPassword, toast, cloud } = useStore()
+  const { user, signIn, signUp, resetPassword, resendConfirmation, toast, cloud } = useStore()
+  const [needsConfirm, setNeedsConfirm] = useState(false)
+  // Arrived from an expired/used confirmation link?
+  useEffect(() => {
+    const code = sessionStorage.getItem('fd.authError')
+    if (!code) return
+    sessionStorage.removeItem('fd.authError')
+    setErr(code === 'otp_expired'
+      ? 'That confirmation link has expired or was already used. Enter your email below and resend a fresh one.'
+      : 'That link didn’t work. Please try again.')
+    setNeedsConfirm(true)
+  }, [])
+  const resend = async () => {
+    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErr('Enter your email above, then tap resend.')
+    setBusy(true)
+    try {
+      await resendConfirmation(f.email.trim())
+      setErr('')
+      setInfo(`Fresh confirmation link sent to ${f.email}. Use the newest email: older links stop working.`)
+    } catch (ex) {
+      setErr(friendly(ex.message))
+    } finally {
+      setBusy(false)
+    }
+  }
   const navigate = useNavigate()
 
   useEffect(() => { if (user.loggedIn) navigate('/profile', { replace: true }) }, [user.loggedIn, navigate])
@@ -39,6 +63,7 @@ export default function Login() {
       if (mode === 'up') {
         const { needsConfirmation } = await signUp({ name: f.name.trim(), email: f.email.trim(), password: f.password })
         if (needsConfirmation) {
+          setNeedsConfirm(true)
           setInfo(`Almost there! We sent a confirmation link to ${f.email}. Click it, then sign in.`)
           switchModeKeepInfo('in')
         } else toast('Welcome to FlipDrip 🎉')
@@ -50,6 +75,7 @@ export default function Login() {
         toast('Signed in')
       }
     } catch (ex) {
+      if (/email not confirmed/i.test(ex.message)) setNeedsConfirm(true)
       setErr(friendly(ex.message))
     } finally {
       setBusy(false)
@@ -91,6 +117,7 @@ export default function Login() {
         <button className="btn btn--dark btn--block" disabled={busy}>
           {busy ? 'Please wait…' : mode === 'in' ? 'Sign in' : mode === 'up' ? 'Create account' : 'Send reset link'}
         </button>
+        {needsConfirm && mode !== 'reset' && <button type="button" className="btn btn--outline btn--block" onClick={resend} disabled={busy}>Resend confirmation email</button>}
         {mode === 'in' && <button type="button" className="link-btn" onClick={() => switchMode('reset')}>Forgot password?</button>}
         {mode === 'reset' && <button type="button" className="link-btn" onClick={() => switchMode('in')}>← Back to sign in</button>}
       </form>

@@ -11,12 +11,12 @@ const EASE = [0.76, 0, 0.24, 1]
 const HERO_SIZES = '(max-width: 700px) 100vw, (max-width: 1400px) 92vw, 1300px'
 
 const SLIDES = [
-  { img: '1552346154-21d32810aba3', product: 14, kicker: 'Drop of the week', title: ['Step into', 'greatness.'], copy: 'Bred toe, buttery leather and a low-cut silhouette that goes with everything. Verified by hand, shipped in a day.', pos: '60% 50%' },
-  { img: '1542291026-7eec264c27ff', product: 8, kicker: 'Run club pick', title: ['Built', 'to move.'], copy: 'A sock-like knit upper and a flexible sole for runs that turn into the rest of your day.', pos: '70% 50%' },
-  { img: '1718220095476-7916e897fc55', product: 16, kicker: 'Terrace classic', title: ['Samba', 'season.'], copy: 'The OG indoor trainer: soft leather, suede T-toe and the gum sole everyone is chasing.', pos: '50% 60%' },
-  { img: '1559745206-ca4056293ddc', to: '/shop?brand=New%20Balance', label: 'New Balance', kicker: 'Grey days', title: ['Made for', 'the city.'], copy: 'Retro runners from New Balance: 574, 2002R, 9060 and more. Comfort that looks the part.', pos: '50% 70%' },
-  { img: '1595950653106-6c9ebd614d3a', product: 4, kicker: 'Fresh colourway', title: ['Soft', 'power.'], copy: 'Stacked midsole, doubled-up details and a pastel palette made for summer fits.', pos: '50% 50%' },
-  { img: '1787461361732-b147a1a2d886', product: 12, kicker: 'Hype restock', title: ['Black. White.', 'Forever.'], copy: 'The high-top that started it all, in the colourway that never misses. Limited sizes in the vault.', pos: '50% 50%' },
+  { img: '1552346154-21d32810aba3', product: 14, bg: '#8a0d14', kicker: 'Drop of the week', title: ['Step into', 'greatness.'], copy: 'Bred toe, buttery leather and a low-cut silhouette that goes with everything. Verified by hand before it ships.', pos: '60% 50%' },
+  { img: '1542291026-7eec264c27ff', product: 8, bg: '#163f73', kicker: 'Run club pick', title: ['Built', 'to move.'], copy: 'A sock-like knit upper and a flexible sole for runs that turn into the rest of your day.', pos: '70% 50%' },
+  { img: '1718220095476-7916e897fc55', product: 16, bg: '#1f5040', kicker: 'Terrace classic', title: ['Samba', 'season.'], copy: 'The OG indoor trainer: soft leather, suede T-toe and the gum sole everyone is chasing.', pos: '50% 60%' },
+  { img: '1559745206-ca4056293ddc', to: '/shop?brand=New%20Balance', label: 'New Balance', bg: '#46505c', kicker: 'Grey days', title: ['Made for', 'the city.'], copy: 'Retro runners from New Balance: 574, 2002R, 9060 and more. Comfort that looks the part.', pos: '50% 70%' },
+  { img: '1595950653106-6c9ebd614d3a', product: 4, bg: '#5e4a82', kicker: 'Fresh colourway', title: ['Soft', 'power.'], copy: 'Stacked midsole, doubled-up details and a pastel palette made for summer fits.', pos: '50% 50%' },
+  { img: '1787461361732-b147a1a2d886', product: 12, bg: '#1c1c1c', kicker: 'Hype restock', title: ['Black. White.', 'Forever.'], copy: 'The high-top that started it all, in the colourway that never misses. Limited sizes in the vault.', pos: '50% 50%' },
 ]
 
 export default function HeroSlider() {
@@ -85,6 +85,7 @@ export default function HeroSlider() {
           <motion.div
             key={i}
             className="hero-slide"
+            style={{ '--bg': s.bg }}
             custom={dir}
             variants={{
               // New slide wipes in on top…
@@ -105,6 +106,9 @@ export default function HeroSlider() {
               else if (info.offset.x > 80 || info.velocity.x > 500) prevSlide()
             }}
           >
+            <motion.span className="hero-ghost" initial={{ opacity: 0, x: dir > 0 ? 80 : -80 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1.2, ease: EASE, delay: 0.2 }} aria-hidden>
+              {product?.brand || s.label}
+            </motion.span>
             <motion.div
               className="hero-photo"
               initial={{ scale: 1.16, x: dir > 0 ? '6%' : '-6%' }}
@@ -155,7 +159,7 @@ export default function HeroSlider() {
       <div className="hero-tabs" role="tablist">
         {SLIDES.map((sl, k) => (
           <button key={k} role="tab" aria-selected={k === i} className={`hero-tab ${k === i ? 'on' : ''}`} onClick={() => go(k)}>
-            <span className="hero-tab-thumb"><Img id={sl.img} w={160} h={110} alt="" /></span>
+            <span className="hero-tab-thumb" style={{ '--bg': sl.bg }}><Img id={sl.img} w={160} h={110} alt="" /></span>
             <span className="hero-tab-text">
               <small>{String(k + 1).padStart(2, '0')}</small>
               {sl.kicker}

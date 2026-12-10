@@ -121,8 +121,7 @@ export default function Home() {
 
       <Spotlight
         product={findById(8)}
-        image={LIFESTYLE.roadRun}
-        kicker="⚡ Instant ship · dispatched in 24 hrs"
+        kicker="⚡ Run club pick"
         title={<>Most picked<br />by runners.</>}
         copy="Free RN Flyknit in University Red. A sock-like upper and a flexible sole, for race day and every day."
         ghost="RUN CLUB"

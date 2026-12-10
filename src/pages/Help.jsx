@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { SIZES, sizeIn, ukToCm } from '../data/products'
+import SizeCharts from '../components/SizeCharts'
 import { useStore } from '../context/StoreContext'
 import { Plus, Minus, Instagram, Mail, Phone, WhatsApp } from '../components/Icons'
 import { CONTACT } from '../data/contact'
 
 const FAQ = [
-  ['shipping', 'How long does shipping take?', 'Instant-ship pairs are dispatched within 24 hours and usually arrive in 2–3 days. Other pairs ship in 3–5 business days after legit check. Shipping is free over ₹5,000.'],
-  ['returns', 'What is the return policy?', 'You can return or exchange unworn pairs within 7 days of delivery, with all tags and the original box. Refunds land in 5–7 business days.'],
+  ['shipping', 'How long does shipping take?', 'Delivery takes 15–25 days from the day you order, after every pair passes our legit check. You get a tracking link as soon as it ships. Shipping is free over ₹5,000.'],
   ['auth', 'Are your sneakers authentic?', 'Yes, every pair passes our 9-step legit check and ships with a tamper-proof tag. If anything is not authentic, we refund 2x.'],
   ['cod', 'Do you offer cash on delivery?', 'Partial COD is available across India: pay ₹500 online to confirm and the rest at your door.'],
-  ['sizing', 'How do I find my size?', 'Use the chart below. Court shoes run true to size; for runners and New Balance, many people go half a size up.'],
+  ['sizing', 'How do I find my size?', 'Use the chart below and pick the brand first: Nike, Adidas, New Balance, Puma and Vans all convert sizes a little differently. Still unsure? Message us on WhatsApp before you order.'],
 ]
 
 export default function Help() {
@@ -47,10 +46,7 @@ export default function Help() {
             </div>
           ))}
           <h3 id="sizing-chart">Size chart</h3>
-          <table className="size-table">
-            <thead><tr><th>UK</th><th>US (M)</th><th>EU</th><th>Foot (cm)</th></tr></thead>
-            <tbody>{SIZES.map((s) => <tr key={s}><td>{s}</td><td>{sizeIn(s, 'US')}</td><td>{sizeIn(s, 'EU')}</td><td>{ukToCm(s)}</td></tr>)}</tbody>
-          </table>
+          <SizeCharts />
         </div>
         <form className="contact-card" onSubmit={send}>
           <h3>Contact us</h3>

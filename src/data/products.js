@@ -1,3 +1,4 @@
+import { sizeFor } from './sizeCharts'
 // Demo catalogue. Photos are free-licence images from Unsplash (unsplash.com/license),
 // served from their CDN. Product names follow what is in each photo.
 
@@ -141,13 +142,9 @@ export const fullName = (p) => (p.brand === 'Jordan' || p.name.startsWith(p.bran
 export const formatINR = (n) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(n)
 
-// UK -> US (men) / EU / cm, close enough for a size guide
-export const sizeIn = (uk, system) => {
-  if (system === 'US') return uk + 1
-  if (system === 'EU') return Math.round((uk + 33.5) * 2) / 2
-  return uk
-}
-export const ukToCm = (uk) => (22.8 + uk * 0.85).toFixed(1)
+// UK -> US / EU / foot cm, using that brand's own chart (see sizeCharts.js)
+export const sizeIn = (uk, system, brand) => sizeFor(uk, system, brand)
+export const DELIVERY = { min: 15, max: 25, label: '15–25 days' }
 
 export const FREE_SHIPPING_OVER = 5000
 export const SHIPPING_FEE = 199

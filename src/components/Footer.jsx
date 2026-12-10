@@ -44,7 +44,6 @@ export default function Footer() {
           <h4>Help</h4>
           <Link to="/help">FAQ</Link>
           <Link to="/help#shipping">Shipping</Link>
-          <Link to="/help#returns">Returns &amp; exchanges</Link>
           <Link to="/help#sizing">Size guide</Link>
           <Link to="/profile?tab=orders">Track order</Link>
           <Link to="/about">Authenticity</Link>

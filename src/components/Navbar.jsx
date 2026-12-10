@@ -61,8 +61,31 @@ export default function Navbar() {
   return (
     <header className={`nav ${scrolled ? 'nav--scrolled' : ''}`}>
       <div className="nav-inner container">
-        <button className="icon-btn only-mobile" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button>
+        <div className="nav-side">
+          <button className="icon-btn only-mobile" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button>
+          <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label="Search"><Search /></button>
+          <a href={CONTACT.instagramHref} target="_blank" rel="noopener noreferrer" className="icon-btn icon-btn--ig hide-mobile" onClick={() => track('contact_click', { channel: 'ig', where: 'navbar' })} aria-label="FlipDrip on Instagram" title={CONTACT.instagramHandle}><Instagram /></a>
+        </div>
         <Logo />
+        <div className="nav-side nav-side--end">
+          <Link to="/wishlist" className="icon-btn hide-mobile" aria-label="Wishlist">
+            <Heart />
+            {wishlist.length > 0 && <span className="badge">{wishlist.length}</span>}
+          </Link>
+          <Link to="/profile" className="icon-btn hide-mobile" aria-label="Profile"><User /></Link>
+          <button className="icon-btn" onClick={() => setCartOpen(true)} aria-label="Cart">
+            <Bag />
+            <AnimatePresence>
+              {count > 0 && (
+                <motion.span key={count} className="badge badge--gold" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                  {count}
+                </motion.span>
+              )}
+            </AnimatePresence>
+          </button>
+        </div>
+      </div>
+      <div className="nav-row container">
         <nav className="nav-links">
           {LINKS.map((l) =>
             l.mega ? (
@@ -87,25 +110,6 @@ export default function Navbar() {
           )}
           <Link to="/shop?sale=1" className="nav-pill">✦ Sale</Link>
         </nav>
-        <div className="nav-icons">
-          <button className="icon-btn" onClick={() => setSearchOpen(true)} aria-label="Search"><Search /></button>
-          <a href={CONTACT.instagramHref} target="_blank" rel="noopener noreferrer" className="icon-btn icon-btn--ig hide-mobile" onClick={() => track('contact_click', { channel: 'ig', where: 'navbar' })} aria-label="FlipDrip on Instagram" title={CONTACT.instagramHandle}><Instagram /></a>
-          <Link to="/wishlist" className="icon-btn hide-mobile" aria-label="Wishlist">
-            <Heart />
-            {wishlist.length > 0 && <span className="badge">{wishlist.length}</span>}
-          </Link>
-          <Link to="/profile" className="icon-btn hide-mobile" aria-label="Profile"><User /></Link>
-          <button className="icon-btn" onClick={() => setCartOpen(true)} aria-label="Cart">
-            <Bag />
-            <AnimatePresence>
-              {count > 0 && (
-                <motion.span key={count} className="badge badge--gold" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
-                  {count}
-                </motion.span>
-              )}
-            </AnimatePresence>
-          </button>
-        </div>
       </div>
       {/* Portalled to <body>: the header's backdrop blur would otherwise trap these
           full-screen layers inside the header's box. */}
