@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { LIFESTYLE } from '../data/products'
+import { PRODUCTS } from '../data/products'
 import Img from '../components/Img'
 
 // Supabase error messages → friendlier copy.
@@ -14,7 +14,25 @@ const friendly = (msg = '') => {
   return msg || 'Something went wrong. Please try again.'
 }
 
+// Side panel: four random in-stock sneakers from four different brands, new on every visit
+// and never the same pairs as the last visit.
+const POOL = PRODUCTS.filter((p) => p.inStock && p.image && p.category !== 'Slides' && !/boot|mule|clog|slide|sandal|\((ps|td|gs)\)|kids|toddler/i.test(p.name))
+function pickFour() {
+  let last = []
+  try { last = JSON.parse(sessionStorage.getItem('fd.authPicks') || '[]') } catch { /* ignore */ }
+  const pool = POOL.filter((p) => !last.includes(p.id))
+  const brands = new Set()
+  const out = []
+  for (let tries = 0; out.length < 4 && tries < 400; tries++) {
+    const p = pool[Math.floor(Math.random() * pool.length)]
+    if (p && !brands.has(p.brand)) { brands.add(p.brand); out.push(p) }
+  }
+  try { sessionStorage.setItem('fd.authPicks', JSON.stringify(out.map((p) => p.id))) } catch { /* ignore */ }
+  return out
+}
+
 export default function Login() {
+  const [PICKS] = useState(pickFour)
   const [mode, setMode] = useState('in') // in | up | reset
   const [f, setF] = useState({ name: '', email: '', password: '' })
   const [err, setErr] = useState('')
@@ -89,9 +107,13 @@ export default function Login() {
   return (
     <div className="container auth">
       <div className="auth-art">
-        <motion.div className="auth-photo" initial={{ scale: 1.1, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 1, ease: [0.22, 1, 0.36, 1] }}>
-          <Img id={LIFESTYLE.wall} w={900} h={700} eager alt="Sneaker wall" />
-        </motion.div>
+        <div className="auth-grid">
+          {PICKS.map((p, i) => (
+            <motion.div key={p.id} className="auth-tile" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.08 * i, ease: [0.22, 1, 0.36, 1] }}>
+              <Img id={p.image} w={400} eager alt={p.name} />
+            </motion.div>
+          ))}
+        </div>
         <h2 className="display">Join the vault.</h2>
         <p>Early access to drops, saved sizes, faster checkout and order tracking on every device.</p>
       </div>
