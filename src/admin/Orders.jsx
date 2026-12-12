@@ -110,7 +110,8 @@ function OrderPanel({ id, onClose, onSaved }) {
   }
 
   const s = o?.ship_to || {}
-  const due = o ? o.total - o.amount_paid : 0
+  // Money still owed: only for orders that are going ahead and were (part-)paid.
+  const due = o && o.status !== 'Cancelled' && ['paid', 'advance_paid'].includes(o.payment_status) ? o.total - o.amount_paid : 0
   return (
     <div className="adm-drawer-bg" onClick={onClose}>
       <aside className="adm-drawer" onClick={(e) => e.stopPropagation()}>

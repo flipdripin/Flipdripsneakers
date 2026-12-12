@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
+import { supabase } from '../lib/supabase'
 import { SIZES, findById, formatINR } from '../data/products'
 import Img from '../components/Img'
 import ProductCard from '../components/ProductCard'
@@ -24,6 +25,12 @@ export default function Profile() {
   const initials = user.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()
   const spent = orders.reduce((s, o) => s + o.total, 0)
   const tier = spent > 50000 ? 'Grail' : spent > 15000 ? 'Heat' : 'Rookie'
+  // Admins get a link to the admin portal (the database decides who is an admin).
+  const [isAdmin, setIsAdmin] = useState(false)
+  useEffect(() => {
+    if (!supabase || !user.loggedIn) return setIsAdmin(false)
+    supabase.rpc('is_admin').then(({ data }) => setIsAdmin(data === true))
+  }, [user.loggedIn, user.email])
 
   const logout = async () => {
     await signOut()
@@ -61,6 +68,7 @@ export default function Profile() {
               <Icon width={18} /> <span>{l}</span>
             </button>
           ))}
+          {isAdmin && <Link to="/admin" className="profile-admin"><Gear width={18} /> <span>Admin portal</span></Link>}
           {user.loggedIn && <button onClick={logout}><Logout width={18} /> <span>Sign out</span></button>}
         </nav>
         <AnimatePresence mode="wait">

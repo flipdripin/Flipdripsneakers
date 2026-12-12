@@ -103,6 +103,9 @@ export default function ProductEdit() {
     if (!window.confirm(`Delete "${p.name}" for good? It is also removed from customers' bags and wishlists.\n\nTo take it off the store but keep it, use Hide instead.`)) return
     try {
       await run(db.from('products').delete().eq('id', p.id))
+      // Also remove photos that were uploaded for it (links to other sites are left alone).
+      const mine = p.gallery.map((u) => u.split('/storage/v1/object/public/product-images/')[1]).filter(Boolean).map(decodeURIComponent)
+      if (mine.length) await db.storage.from('product-images').remove(mine).catch(() => {})
       toast('Product deleted'); navigate('/admin/products')
     } catch (e) {
       if (/foreign key|order_items/i.test(e.message)) {
