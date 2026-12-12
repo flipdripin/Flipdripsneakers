@@ -90,6 +90,18 @@ export const CATEGORIES = ['Lifestyle', 'Running', 'Hi-Tops', 'Basketball', 'Ret
   .map((name) => ({ name, image: CATEGORY_ART[name] || firstImage((p) => p.category === name), count: PRODUCTS.filter((p) => p.category === name).length }))
   .filter((c) => c.count)
 
+// ── Search ───────────────────────────────────────────────────────────────────
+// Every word must start a word of the product (name, brand, line, category, colour), so
+// "cloud 5" finds Cloud 5s but not a Cloudmonster that happens to contain a 5.
+const words = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/).filter(Boolean)
+const tokens = new Map(PRODUCTS.map((p) => [p.id, words(`${p.name} ${p.brand} ${p.line || ''} ${p.category} ${p.colorway}`)]))
+export const matches = (p, query) => {
+  const q = words(query || '')
+  if (!q.length) return true
+  const t = tokens.get(p.id) || []
+  return q.every((w) => t.some((x) => x.startsWith(w)))
+}
+
 // ── Helpers ──────────────────────────────────────────────────────────────────
 export const discount = (p) => (p.mrp > p.price ? Math.round(((p.mrp - p.price) / p.mrp) * 100) : 0)
 export const findBySlug = (slug) => bySlug.get(slug)

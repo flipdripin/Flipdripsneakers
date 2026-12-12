@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
 import { useScrollLock } from './SmoothScroll'
-import { CATEGORIES, PRODUCTS, TOP_BRANDS, formatINR } from '../data/products'
+import { BRANDS, PRODUCTS, formatINR, matches } from '../data/products'
 import Img, { preload } from './Img'
 import { Arrow, Bag, Close, Heart, Menu, Search, User, Chevron, Instagram } from './Icons'
 import { CONTACT } from '../data/contact'
@@ -127,20 +127,70 @@ export default function Navbar() {
 // The catalogue is already ordered (in stock, best sellers, newest), so the first matches are the top picks.
 const LIVE = PRODUCTS.filter((p) => p.inStock)
 const FEATURE = LIVE.find((p) => p.tags.includes('bestseller') && p.tags.includes('hype')) || LIVE[0] || PRODUCTS[0]
-const topPicks = (match) => LIVE.filter(match)
-const countOf = (match) => PRODUCTS.filter(match).length
 
-// What the right-hand panel shows for each hovered link.
-const PREVIEWS = {
-  ...Object.fromEntries(TOP_BRANDS.map((b) => {
-    const picks = topPicks((p) => p.brand === b.name)
-    return [`brand:${b.name}`, { kicker: b.tagline, title: b.name, image: b.image, count: countOf((p) => p.brand === b.name), picks: picks.slice(0, 3), to: `/shop?brand=${encodeURIComponent(b.name)}`, from: Math.min(...picks.map((p) => p.price)) }]
-  })),
-  ...Object.fromEntries(CATEGORIES.map((c) => {
-    const picks = topPicks((p) => p.category === c.name)
-    return [`cat:${c.name}`, { kicker: 'Category', title: c.name, image: c.image, count: c.count, picks: picks.slice(0, 3), to: `/shop?cat=${encodeURIComponent(c.name)}`, from: Math.min(...picks.map((p) => p.price)) }]
-  })),
+// ── Mega menu: Brands · Shop by · Air Jordans · On Running ──
+const shopUrl = (params) => `/shop?${new URLSearchParams(params)}`
+const brandItem = (name, label = name) => ({ name: label, to: shopUrl({ brand: name }), match: (p) => p.brand === name, brand: name })
+const searchItem = (name, q, brand) => ({ name, to: shopUrl(brand ? { brand, q } : { q }), match: (p) => (!brand || p.brand === brand) && matches(p, q) })
+const MEGA = [
+  {
+    title: 'Brands', wide: true,
+    items: ['Adidas', 'Anta', 'ASICS', 'Brooks', 'Chloé', 'Coach', 'Dior', 'Hermès', 'Hoka', 'Jordan', 'Li-Ning', 'Loro Piana', 'Louis Vuitton', 'New Balance', 'Nike', 'On', 'Onitsuka Tiger', 'Puma', 'Salomon', 'UGG', 'Vans', 'Yeezy'].map((b) => brandItem(b)),
+    more: { name: 'All brands', to: '/brands' },
+  },
+  {
+    title: 'Shop by', wide: true,
+    items: [
+      { name: 'All products', to: '/shop', match: () => true },
+      { name: "What's new", to: shopUrl({ tag: 'new' }), match: (p) => p.tags.includes('new') },
+      { name: 'Best sellers', to: shopUrl({ tag: 'bestseller' }), match: (p) => p.tags.includes('bestseller') },
+      { name: 'Under 10K', to: shopUrl({ price: 0 }), match: (p) => p.price < 10000 },
+      searchItem('Air Force 1', 'air force 1'),
+      searchItem('Adizero', 'adizero'),
+      searchItem('Ballet', 'ballet'),
+      { name: 'Basketball', to: shopUrl({ cat: 'Basketball' }), match: (p) => p.category === 'Basketball' },
+      searchItem('Boots', 'boot'),
+      searchItem('Dunk', 'dunk'),
+      { name: 'Grails', to: shopUrl({ tag: 'hype' }), match: (p) => p.tags.includes('hype') },
+      searchItem('Kids', 'kids'),
+      searchItem('Mexico 66', 'mexico 66'),
+      searchItem('New Balance 9060', '9060', 'New Balance'),
+      searchItem('Nike Mind', 'mind', 'Nike'),
+      { name: 'Running', to: shopUrl({ cat: 'Running' }), match: (p) => p.category === 'Running' },
+      searchItem('Samba', 'samba'),
+      { name: 'Slides', to: shopUrl({ cat: 'Slides' }), match: (p) => p.category === 'Slides' },
+      searchItem('Spezial', 'spezial'),
+      searchItem('Yeezy 350', '350', 'Yeezy'),
+    ],
+  },
+  {
+    title: 'Air Jordans',
+    items: [brandItem('Jordan', 'All Air Jordans'), searchItem('Jordan 1 Low', '1 low', 'Jordan'), searchItem('Jordan 1 Mid', '1 mid', 'Jordan'), searchItem('Jordan 1 High', '1 high', 'Jordan'), searchItem('Air Jordan 4', 'jordan 4', 'Jordan')],
+  },
+  {
+    title: 'On Running',
+    items: [brandItem('On', 'All On Running'), ...[['Cloud 5', 'cloud 5'], ['Cloud 6', 'cloud 6'], ['Cloudmonster', 'cloudmonster'], ['Cloudtilt', 'cloudtilt'], ['Cloudsurfer', 'cloudsurfer'], ['Loewe x On', 'loewe'], ['Roger', 'roger']].map(([n, q]) => searchItem(n, q, 'On'))],
+  },
+]
+
+// What the right-hand panel shows for each hovered link (key = "column:name").
+const PREVIEWS = {}
+for (const col of MEGA) {
+  col.items = col.items.filter((it) => {
+    const all = PRODUCTS.filter(it.match)
+    const live = all.filter((p) => p.inStock)
+    if (!all.length) return false
+    const brand = it.brand && BRANDS.find((b) => b.name === it.brand)
+    it.key = `${col.title}:${it.name}`
+    it.count = all.length
+    PREVIEWS[it.key] = {
+      kicker: brand ? brand.tagline : col.title, title: it.name, to: it.to, count: all.length,
+      image: brand?.image || (live[0] || all[0]).image, picks: live.slice(0, 3), from: Math.min(...(live.length ? live : all).map((p) => p.price)),
+    }
+    return true
+  })
 }
+
 let preloaded = false
 const preloadMega = () => {
   if (preloaded) return
@@ -153,12 +203,22 @@ const itemV = { hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0, transiti
 
 function MegaMenu({ onClose }) {
   const [active, setActive] = useState(null)
+  // The menu is wider than the nav item it hangs from: centre it on the page instead.
+  const box = useRef(null)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el?.parentElement) return
+    const place = () => { el.style.left = `${window.innerWidth / 2 - el.parentElement.getBoundingClientRect().left}px` }
+    place()
+    window.addEventListener('resize', place)
+    return () => window.removeEventListener('resize', place)
+  }, [])
   const preview = active ? PREVIEWS[active] : null
-  const column = (title, items, prefix) => (
-    <motion.div variants={listV} initial="hidden" animate="show">
+  const column = ({ title, items, wide, more }) => (
+    <motion.div key={title} variants={listV} initial="hidden" animate="show" className={`mega-col ${wide ? 'mega-col--wide' : ''}`}>
       <motion.p variants={itemV} className="eyebrow">{title}</motion.p>
-      {items.map(({ name, count, to }) => {
-        const key = `${prefix}:${name}`
+      <div className="mega-list">
+      {items.map(({ name, count, to, key }) => {
         return (
           <motion.div key={name} variants={itemV}>
             <Link to={to} className={`mega-link ${active === key ? 'mega-link--on' : ''}`} onMouseEnter={() => setActive(key)} onFocus={() => setActive(key)} onClick={onClose}>
@@ -170,10 +230,13 @@ function MegaMenu({ onClose }) {
           </motion.div>
         )
       })}
+      </div>
+      {more && <Link to={more.to} className="mega-more" onClick={onClose}>{more.name} <Arrow width={13} height={13} /></Link>}
     </motion.div>
   )
   return (
     <motion.div
+      ref={box}
       className="mega"
       role="menu"
       initial={{ opacity: 0, y: -10, scale: 0.97, clipPath: 'inset(0% 0% 100% 0% round 18px)' }}
@@ -182,8 +245,7 @@ function MegaMenu({ onClose }) {
       transition={{ type: 'spring', stiffness: 340, damping: 32, mass: 0.8 }}
       onMouseLeave={() => setActive(null)}
     >
-      {column('Brands', TOP_BRANDS.map((b) => ({ name: b.name, count: PREVIEWS[`brand:${b.name}`].count, to: PREVIEWS[`brand:${b.name}`].to })), 'brand')}
-      {column('Categories', CATEGORIES.map((c) => ({ name: c.name, count: PREVIEWS[`cat:${c.name}`].count, to: PREVIEWS[`cat:${c.name}`].to })), 'cat')}
+      {MEGA.map(column)}
       <div className="mega-stage">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -246,8 +308,7 @@ function SearchOverlay({ onClose }) {
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
     if (!s) return []
-    const words = s.split(/\s+/)
-    return PRODUCTS.filter((p) => words.every((w) => `${p.name} ${p.brand} ${p.line || ''} ${p.category} ${p.colorway}`.toLowerCase().includes(w))).sort((a, b) => b.inStock - a.inStock).slice(0, 6)
+    return PRODUCTS.filter((p) => matches(p, s)).sort((a, b) => b.inStock - a.inStock).slice(0, 6)
   }, [q])
   const submit = (e) => {
     e.preventDefault()

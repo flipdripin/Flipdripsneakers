@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { CATEGORIES, PRODUCTS, TOP_BRANDS, discount, findById } from '../data/products'
+import { CATEGORIES, PRODUCTS, TOP_BRANDS, discount, findById, matches } from '../data/products'
 import HeroSlider from '../components/HeroSlider'
 import ProductRail from '../components/ProductRail'
 import Spotlight from '../components/Spotlight'
@@ -30,12 +30,11 @@ const by = (f, n = 16) => {
 }
 const count = (f) => PRODUCTS.filter(f).length
 const pick = (f) => LIVE.find((p) => p.tags.includes('bestseller') && f(p)) || LIVE.find(f) || PRODUCTS[0]
-const hay = (p) => `${p.name} ${p.brand} ${p.line || ''} ${p.category} ${p.colorway}`.toLowerCase()
 // Filter-button helper: count matches the shop search for the same words.
 const chip = (label, q) => ({
   label,
   to: `/shop?q=${encodeURIComponent(q)}`,
-  count: count((p) => q.toLowerCase().split(' ').every((w) => hay(p).includes(w))),
+  count: count((p) => matches(p, q)),
 })
 const jordan = pick((p) => p.brand === 'Jordan')
 const runner = pick((p) => p.category === 'Running')

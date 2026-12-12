@@ -151,6 +151,16 @@ img, svg { display: block; }
 .mega-picks { display: flex; gap: 6px; margin-top: 6px; }
 .mega-pick { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; border: 2px solid #fff; box-shadow: 0 4px 10px -6px rgba(0, 0, 0, 0.4); }
 .mega-hint { font-size: 0.76rem; margin-top: 4px; }
+/* Four collection columns (Brands · Shop by · Air Jordans · On Running) + preview */
+.mega { width: min(1220px, calc(100vw - 40px)); grid-template-columns: 1.5fr 1.7fr 1fr 1fr 1.1fr; gap: 10px; padding: 22px 20px; }
+.mega-list { display: grid; align-content: start; }
+.mega-col--wide .mega-list { grid-template-columns: 1fr 1fr; column-gap: 2px; }
+.mega .mega-link { padding: 6px 10px; font-size: 0.84rem; gap: 6px; }
+.mega .mega-link small { font-size: 0.66rem; }
+.mega .mega-arrow { display: none; }
+.mega-more { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 10px; font-size: 0.8rem; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.mega-stage { min-height: 300px; }
+@media (max-width: 1180px) { .mega { grid-template-columns: 1.5fr 1.7fr 1fr 1fr; } .mega-stage { display: none; } }
 .nav-chev { display: inline-flex; }
 
 .search-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(17, 17, 17, 0.4); backdrop-filter: blur(4px); }

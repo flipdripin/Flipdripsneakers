@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { BRANDS, CATEGORIES, PRODUCTS, SIZES, discount } from '../data/products'
+import { BRANDS, CATEGORIES, PRODUCTS, SIZES, discount, matches } from '../data/products'
 import ProductCard from '../components/ProductCard'
 import { Close, Filter } from '../components/Icons'
 
@@ -47,7 +47,6 @@ export default function Shop() {
   const results = useMemo(() => {
     const brands = get('brand'), cats = get('cat'), sizes = get('size').map(Number), prices = get('price').map(Number)
     const tag = params.get('tag'), sale = params.get('sale'), stock = params.get('stock')
-    const words = q.toLowerCase().split(/\s+/).filter(Boolean)
     return PRODUCTS.filter((p) =>
       (!brands.length || brands.includes(p.brand)) &&
       (!cats.length || cats.includes(p.category)) &&
@@ -56,7 +55,7 @@ export default function Shop() {
       (!stock || p.inStock) &&
       (!sizes.length || p.sizes.some((z) => z.ok && sizes.includes(z.uk))) &&
       (!prices.length || prices.some((i) => p.price >= PRICES[i][1] && p.price < PRICES[i][2])) &&
-      (!words.length || words.every((w) => `${p.name} ${p.brand} ${p.line || ''} ${p.category} ${p.colorway}`.toLowerCase().includes(w))),
+      matches(p, q),
     ).sort((a, b) => (b.inStock - a.inStock) || (SORTS[sort]?.[1] || SORTS.featured[1])(a, b)) // sold-out pairs always last
   }, [params])
 
@@ -66,7 +65,8 @@ export default function Shop() {
     ...get('size').map((v) => ['size', v, `UK ${v}`]),
     ...get('price').map((v) => ['price', v, PRICES[v]?.[0]]),
   ]
-  const title = params.get('sale') ? 'Sale' : params.get('tag') === 'new' ? 'New drops' : params.get('tag') === 'bestseller' ? 'Best sellers' : params.get('tag') === 'hype' ? 'Hype' : get('brand').length === 1 ? get('brand')[0] : get('cat').length === 1 ? get('cat')[0] : q ? `“${q}”` : 'All sneakers'
+  const cap = (t) => t.replace(/\b[a-z]/g, (c) => c.toUpperCase())
+  const title = q && get('brand').length <= 1 ? `${get('brand')[0] ? get('brand')[0] + ' ' : ''}${cap(q)}` : params.get('sale') ? 'Sale' : params.get('tag') === 'new' ? 'New drops' : params.get('tag') === 'bestseller' ? 'Best sellers' : params.get('tag') === 'hype' ? 'Grails' : get('brand').length === 1 ? get('brand')[0] : get('cat').length === 1 ? get('cat')[0] : q ? `“${q}”` : 'All sneakers'
 
   const Filters = (
     <div className="filters">
