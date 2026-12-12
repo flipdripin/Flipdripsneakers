@@ -47,7 +47,10 @@ export default function Login() {
   }
   const navigate = useNavigate()
 
-  useEffect(() => { if (user.loggedIn) navigate('/profile', { replace: true }) }, [user.loggedIn, navigate])
+  // ?next=/admin sends you back where you came from (same-site paths only).
+  const next = new URLSearchParams(window.location.search).get('next')
+  const dest = next && /^\/(?!\/)/.test(next) ? next : '/profile'
+  useEffect(() => { if (user.loggedIn) navigate(dest, { replace: true }) }, [user.loggedIn, navigate, dest])
 
   const switchMode = (m) => { setMode(m); setErr(''); setInfo('') }
 

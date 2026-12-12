@@ -9,7 +9,7 @@ import Toasts from './components/Toasts'
 import HelpBubble from './components/HelpBubble'
 import Page from './components/Page'
 import { useLenis } from './components/SmoothScroll'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { track } from './lib/track'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
@@ -24,6 +24,9 @@ import Brands from './pages/Brands'
 import About from './pages/About'
 import Help from './pages/Help'
 import NotFound from './pages/NotFound'
+
+// The admin portal is a separate bundle: shoppers never download it.
+const AdminApp = lazy(() => import('./admin/AdminApp'))
 
 export default function App() {
   const location = useLocation()
@@ -45,6 +48,14 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => { track('page_view', { referrer: document.referrer || null }) }, [location.pathname, location.search])
+  if (location.pathname === '/admin' || location.pathname.startsWith('/admin/')) {
+    return (
+      <Suspense fallback={<div className="adm-boot"><span className="spinner" /></div>}>
+        <AdminApp />
+        <Toasts />
+      </Suspense>
+    )
+  }
   return (
     <>
       <AnnouncementBar />

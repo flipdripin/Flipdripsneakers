@@ -36,6 +36,10 @@ function vercelApi() {
         try {
           // Re-read .env on every API call so edited secrets apply without restarting.
           applyDotenv(mode, server.config.root)
+          // Always run the current code of the /api files (Vite would otherwise keep the first copy).
+          for (const graph of [server.environments?.ssr?.moduleGraph, server.moduleGraph].filter(Boolean)) {
+            for (const m of graph.idToModuleMap.values()) if (m.file?.includes('/api/')) graph.invalidateModule(m)
+          }
           const mod = await server.ssrLoadModule(`${path}.js`)
           const handler = mod[req.method]
           if (!handler) { res.statusCode = 405; return res.end() }

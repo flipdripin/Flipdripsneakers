@@ -3,6 +3,7 @@
 -- Run once: Supabase dashboard → SQL Editor → New query → paste → Run.
 -- Safe to re-run (it drops and recreates functions/policies, keeps data).
 -- Then run catalog.sql and load the catalogue with: npm run catalog:push
+-- Then run admin.sql (admin portal) and make the owner an admin: npm run admin:add -- owner@email
 -- ════════════════════════════════════════════════════════════════════
 
 -- ── Products: the price list the database trusts when an order is placed ──

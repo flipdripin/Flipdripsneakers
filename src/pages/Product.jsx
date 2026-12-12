@@ -116,7 +116,7 @@ export default function Product() {
               <strong>{!picked && p.priceVaries && <small>From </small>}{formatINR(price)}</strong>
               {off > 0 && <><s>{formatINR(mrp)}</s><span className="tag tag--red">Save {formatINR(mrp - price)}</span></>}
             </div>
-            <small className="muted">Inclusive of all taxes · {price >= FREE_SHIPPING_OVER ? 'Free shipping' : 'Free shipping over ₹5,000'}{p.priceVaries && !picked ? ' · Price depends on size' : ''}</small>
+            <small className="muted">Inclusive of all taxes · {price >= FREE_SHIPPING_OVER ? 'Free shipping' : `Free shipping over ${formatINR(FREE_SHIPPING_OVER)}`}{p.priceVaries && !picked ? ' · Price depends on size' : ''}</small>
             {!p.inStock && <p className="err-text">Sold out in every size right now.</p>}
 
             <div className="size-head">
@@ -172,7 +172,7 @@ export default function Product() {
               {[
                 ['desc', 'Description', desc || `The ${p.name}${p.colorway ? ` in ${p.colorway}` : ''}. Brand new and deadstock, with the original box and accessories.`],
                 ['details', 'Details', [`Brand: ${p.brand}`, p.line && `Line: ${p.line}`, `Category: ${p.category}`, p.colorway && `Colour: ${p.colorway}`, `Sizes in stock: ${p.sizes.filter((s) => s.ok).map((s) => s.label).join(', ') || 'none'}`, 'Condition: Brand new, deadstock'].filter(Boolean).join(' · ')],
-                ['ship', 'Shipping', `Delivery timeline: ${DELIVERY.label} from order, tracked all the way. Free shipping over ₹5,000.`],
+                ['ship', 'Shipping', `Delivery timeline: ${DELIVERY.label} from order, tracked all the way. Free shipping over ${formatINR(FREE_SHIPPING_OVER)}.`],
                 ['auth', 'Authenticity', 'Every pair passes our 9-step legit check and ships with a tamper-proof FlipDrip tag. If it is not authentic, you get 2x your money back.'],
               ].map(([k, t, d]) => (
                 <div key={k} className="acc-item">

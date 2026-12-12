@@ -187,13 +187,22 @@ def ssl_ctx():
     return ssl.create_default_context()
 
 
+def has_locked(call):
+    """True once supabase/admin.sql has added the locked column."""
+    try:
+        call('GET', 'products?select=locked&limit=1', quiet=True)
+        return True
+    except LookupError:
+        return False
+
+
 def push(products):
     e = env()
     url, key = e.get('VITE_SUPABASE_URL'), e.get('SUPABASE_SERVICE_ROLE_KEY')
     if not url or not key: sys.exit('Missing VITE_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env')
     ctx = ssl_ctx()
 
-    def call(method, path, body=None, prefer=None):
+    def call(method, path, body=None, prefer=None, quiet=False):
         req = urllib.request.Request(f'{url}/rest/v1/{path}', method=method, data=json.dumps(body).encode() if body is not None else None,
                                      headers={'apikey': key, 'Authorization': f'Bearer {key}', 'Content-Type': 'application/json',
                                               **({'Prefer': prefer} if prefer else {})})
@@ -202,15 +211,20 @@ def push(products):
                 data = r.read()
                 return json.loads(data) if data else None
         except urllib.error.HTTPError as ex:
+            if quiet: raise LookupError(ex.code)
             sys.exit(f'Supabase {method} {path.split("?")[0]} failed ({ex.code}): {ex.read().decode()[:400]}')
 
-    rows = [db_row(p) for p in products]
+    # Products edited in the admin portal (locked) are left exactly as the admin set them.
+    locked = {r['id'] for r in (call('GET', 'products?select=id&locked=eq.true') or [])} if has_locked(call) else set()
+    rows = [db_row(p) for p in products if p['id'] not in locked]
+    if locked: print(f'  skipping {len(locked)} products edited in the admin portal')
     for i in range(0, len(rows), 300):
         call('POST', 'products?on_conflict=id', rows[i:i + 300], 'resolution=merge-duplicates,return=minimal')
         print(f'  upserted {min(i + 300, len(rows))}/{len(rows)}')
     keep = {p['id'] for p in products}
-    active = call('GET', 'products?select=id&active=eq.true') or []
-    stale = [r['id'] for r in active if r['id'] not in keep]
+    # Only CrepDog imports are switched off; products added in the admin portal are never touched.
+    active = call('GET', 'products?select=id,source_url&active=eq.true') or []
+    stale = [r['id'] for r in active if r['id'] not in keep and r['id'] not in locked and 'crepdog' in (r.get('source_url') or '')]
     for i in range(0, len(stale), 200):
         ids = ','.join(map(str, stale[i:i + 200]))
         call('PATCH', f'products?id=in.({ids})', {'active': False}, 'return=minimal')

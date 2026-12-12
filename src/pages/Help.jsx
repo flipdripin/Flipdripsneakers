@@ -4,9 +4,10 @@ import SizeCharts from '../components/SizeCharts'
 import { useStore } from '../context/StoreContext'
 import { Plus, Minus, Instagram, Mail, Phone, WhatsApp } from '../components/Icons'
 import { CONTACT } from '../data/contact'
+import { FREE_SHIPPING_OVER, formatINR } from '../data/products'
 
 const FAQ = [
-  ['shipping', 'How long does shipping take?', 'Delivery takes 15–25 days from the day you order, after every pair passes our legit check. You get a tracking link as soon as it ships. Shipping is free over ₹5,000.'],
+  ['shipping', 'How long does shipping take?', `Delivery takes 15–25 days from the day you order, after every pair passes our legit check. You get a tracking link as soon as it ships. Shipping is free over ${formatINR(FREE_SHIPPING_OVER)}.`],
   ['auth', 'Are your sneakers authentic?', 'Yes, every pair passes our 9-step legit check and ships with a tamper-proof tag. If anything is not authentic, we refund 2x.'],
   ['cod', 'Do you offer cash on delivery?', 'Partial COD is available across India: 50% of the order value is to be paid in advance to confirm it, and the rest on delivery.'],
   ['sizing', 'How do I find my size?', 'Use the chart below and pick the brand first: Nike, Adidas, New Balance, Puma and Vans all convert sizes a little differently. Still unsure? Message us on WhatsApp before you order.'],

@@ -8,7 +8,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "catalog": "python3 scripts/import_crepdog.py",
-    "catalog:push": "python3 scripts/import_crepdog.py --push"
+    "catalog:push": "python3 scripts/import_crepdog.py --push",
+    "admin:add": "node scripts/make-admin.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

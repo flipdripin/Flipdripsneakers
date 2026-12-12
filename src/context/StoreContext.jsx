@@ -1,5 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { findById, FREE_SHIPPING_OVER, mrpFor, priceFor, PROMO_CODES, SHIPPING_FEE, sizeLabel } from '../data/products'
+import { findById, FREE_SHIPPING_OVER, mrpFor, priceFor, promoDiscount, SHIPPING_FEE, sizeLabel } from '../data/products'
+
+// Used only if the database has no promo_codes table yet (before supabase/admin.sql is run).
+const FALLBACK_PROMOS = {
+  KICK10: { code: 'KICK10', label: '10% off your order', kind: 'percent', value: 10, min: 0 },
+  VAULT500: { code: 'VAULT500', label: '₹500 off orders over ₹10,000', kind: 'flat', value: 500, min: 10000 },
+}
 import { supabase } from '../lib/supabase'
 import { setTrackedUser, track } from '../lib/track'
 
@@ -43,7 +49,10 @@ export function StoreProvider({ children }) {
   const [guest, setGuest] = usePersisted('fd.guest', GUEST)
   const [guestOrders, setGuestOrders] = usePersisted('kv.orders', [])
   const [recent, setRecent] = usePersisted('kv.recent', [])
-  const [promo, setPromo] = usePersisted('kv.promo', null)
+  // The checked promo code: { code, label, kind, value, max, min }.
+  const [promoInfo, setPromoInfo] = usePersisted('kv.promoInfo', null)
+  const promo = promoInfo?.code || null
+  const setPromo = (v) => setPromoInfo(v)
   const [cartOpen, setCartOpen] = useState(false)
   const [toasts, setToasts] = useState([])
 
@@ -198,19 +207,21 @@ export function StoreProvider({ children }) {
   const count = lines.reduce((s, l) => s + l.qty, 0)
   const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0)
   const savings = lines.reduce((s, l) => s + l.qty * (l.mrp - l.price), 0)
-  const promoInfo = promo ? PROMO_CODES[promo] : null
-  let promoOff = 0
-  if (promoInfo?.pct) promoOff = Math.round((subtotal * promoInfo.pct) / 100)
-  if (promoInfo?.flat && subtotal >= promoInfo.min) promoOff = promoInfo.flat
+  const promoOff = promoDiscount(promoInfo, subtotal)
   const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_OVER ? 0 : SHIPPING_FEE
   const total = Math.max(subtotal - promoOff + shipping, 0)
 
-  const applyPromo = (code) => {
+  // Asks the database whether the code is valid (it never lists codes).
+  const applyPromo = async (code) => {
     const c = code.trim().toUpperCase()
-    const ok = !!PROMO_CODES[c]
-    track(ok ? 'promo_applied' : 'promo_invalid', { code: c })
-    if (ok) setPromo(c)
-    return ok
+    let info = null
+    if (supabase && c) {
+      const { data, error } = await supabase.rpc('check_promo', { p_code: c })
+      info = error ? FALLBACK_PROMOS[c] || null : data
+    } else info = FALLBACK_PROMOS[c] || null
+    track(info ? 'promo_applied' : 'promo_invalid', { code: c })
+    if (info) setPromo(info)
+    return !!info
   }
 
   // ── Orders: priced and saved by the database ──

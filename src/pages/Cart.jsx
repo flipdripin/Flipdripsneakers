@@ -12,9 +12,9 @@ import { Bag, Heart, Lock, Trash, Arrow } from '../components/Icons'
 export function OrderSummary({ cta }) {
   const { subtotal, savings, shipping, total, promo, promoOff, promoInfo, applyPromo, clearPromo, toast } = useStore()
   const [code, setCode] = useState('')
-  const apply = (e) => {
+  const apply = async (e) => {
     e.preventDefault()
-    if (applyPromo(code)) { toast(`Code ${code.toUpperCase()} applied`); setCode('') }
+    if (await applyPromo(code)) { toast(`Code ${code.toUpperCase()} applied`); setCode('') }
     else toast('That code is not valid', 'err')
   }
   return (
