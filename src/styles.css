@@ -743,6 +743,24 @@ img, svg { display: block; }
 .spot-photo .img, .spot-photo .img--loaded { background: transparent; animation: none; }
 .spot-photo .img img { filter: drop-shadow(0 40px 40px rgba(0, 0, 0, 0.4)); }
 
+/* Catalogue photos (white studio backgrounds): blended into the tile colour, so the white
+   disappears. The tile colour comes from --tile on the container. */
+.img--photo { isolation: isolate; }
+.img--photo.img--loaded { background: var(--tile, #f3f3f2); }
+.img--photo img { mix-blend-mode: multiply; filter: none !important; }
+.card-media { --tile: #f3f3f2; }
+.gallery-main { --tile: #ecebe7; }
+.cat-art, .brand-art, .mega-photo, .search-thumb, .cart-thumb, .mini-thumb, .thumb, .line-thumb, .mega-pick, .hero-tab-thumb { --tile: var(--bone); }
+.spot-photo { --tile: #f3f2ee; }
+.spot-photo .img--photo img { padding: 10%; }
+.cat-art .img--photo img, .brand-art .img--photo img, .mega-photo .img--photo img { padding: 10%; }
+.card-soldout { position: absolute; inset: auto 12px 12px auto; z-index: 2; }
+.size-price { display: block; font-size: 0.62rem; font-weight: 500; opacity: 0.7; margin-top: 1px; }
+.pdp-desc { white-space: pre-line; }
+.reviews-empty { padding: 28px; border: 1px dashed var(--line, #ddd); border-radius: 14px; color: var(--muted); }
+.filter-scroll { display: grid; gap: 2px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding-right: 4px; }
+.load-more { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 36px 0 8px; grid-column: 1 / -1; }
+
 @media (max-width: 700px) {
   .hero-stage { height: clamp(560px, 82vh, 700px); }
   .hero-photo { inset: 3% 6% 58% 6%; }

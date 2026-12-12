@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { BRANDS, CATEGORIES, LIFESTYLE, PRODUCTS, findById } from '../data/products'
+import { CATEGORIES, PRODUCTS, TOP_BRANDS, discount, findById } from '../data/products'
 import HeroSlider from '../components/HeroSlider'
 import ProductRail from '../components/ProductRail'
 import Spotlight from '../components/Spotlight'
@@ -13,13 +13,35 @@ import Perks from '../components/Perks'
 import Reveal from '../components/Reveal'
 import { Arrow } from '../components/Icons'
 
-const by = (f) => PRODUCTS.filter(f)
+// Rails show in-stock pairs only (the catalogue is already ordered: best sellers, then newest).
+const LIVE = PRODUCTS.filter((p) => p.inStock)
+// At most two pairs of the same model per rail (e.g. two NB 530s), so rails show variety.
+const by = (f, n = 16) => {
+  const out = [], seen = new Map()
+  for (const p of LIVE) {
+    if (!f(p)) continue
+    const model = p.name.toLowerCase().split(' ').slice(0, 3).join(' ')
+    if ((seen.get(model) || 0) >= 2) continue
+    seen.set(model, (seen.get(model) || 0) + 1)
+    out.push(p)
+    if (out.length >= n) break
+  }
+  return out
+}
+const count = (f) => PRODUCTS.filter(f).length
+const pick = (f) => LIVE.find((p) => p.tags.includes('bestseller') && f(p)) || LIVE.find(f) || PRODUCTS[0]
+const hay = (p) => `${p.name} ${p.brand} ${p.line || ''} ${p.category} ${p.colorway}`.toLowerCase()
 // Filter-button helper: count matches the shop search for the same words.
 const chip = (label, q) => ({
   label,
   to: `/shop?q=${encodeURIComponent(q)}`,
-  count: by((p) => `${p.name} ${p.brand} ${p.category} ${p.colorway}`.toLowerCase().includes(q.toLowerCase())).length,
+  count: count((p) => q.toLowerCase().split(' ').every((w) => hay(p).includes(w))),
 })
+const jordan = pick((p) => p.brand === 'Jordan')
+const runner = pick((p) => p.category === 'Running')
+const nb = pick((p) => p.brand === 'New Balance')
+const onSale = [...LIVE].sort((a, b) => discount(b) - discount(a))
+const maxOff = onSale.length ? Math.floor(discount(onSale[0]) / 5) * 5 : 0
 
 export default function Home() {
   const { recent } = useStore()
@@ -32,7 +54,7 @@ export default function Home() {
       <Reveal className="container brand-strip">
         <span className="eyebrow">Top brands</span>
         <div className="brand-strip-list">
-          {BRANDS.map((b, i) => (
+          {TOP_BRANDS.map((b, i) => (
             <Link key={b.name} to={`/shop?brand=${encodeURIComponent(b.name)}`} className={`wordmark wm-${i}`}>{b.name}</Link>
           ))}
         </div>
@@ -53,7 +75,7 @@ export default function Home() {
               <Link to={`/shop?cat=${encodeURIComponent(c.name)}`} className="cat-tile">
                 <div className="cat-art"><Img id={c.image} w={460} h={440} alt={c.name} /></div>
                 <div className="cat-label">
-                  <div><strong>{c.name}</strong><small>{by((p) => p.category === c.name).length} styles</small></div>
+                  <div><strong>{c.name}</strong><small>{c.count} styles</small></div>
                   <span className="circle-arrow"><Arrow width={16} height={16} /></span>
                 </div>
               </Link>
@@ -62,28 +84,28 @@ export default function Home() {
         </div>
       </section>
 
-      <ProductRail title="Best sellers" subtitle="What the vault moves most" products={by((p) => p.tags.includes('bestseller'))} viewAll="/shop?sort=popular" />
+      <ProductRail title="Best sellers" subtitle="What the vault moves most" products={by((p) => p.tags.includes('bestseller'))} viewAll="/shop?tag=bestseller" />
 
       <Spotlight
-        product={findById(15)}
-        image={LIFESTYLE.jordanFeet}
+        product={jordan}
         kicker="🔥 This week in the vault"
         title={<>Hottest Jordan<br />of the week.</>}
-        copy="Air Jordan 1 Low in Shattered Backboard. Black, starfish orange and sail leather, the colourway that sold out in minutes."
-        ghost="SHATTERED BACKBOARD"
+        copy={`${jordan.name}. One of the most-wanted Jordans in the vault right now, brand new with the original box.`}
+        ghost="JORDAN"
         bg="#9b2532"
         cta="#f3c6d3"
       />
 
       <ProductRail
         title="Air Jordan"
-        subtitle={`${by((p) => p.brand === 'Jordan').length} styles`}
-        products={by((p) => p.brand === 'Jordan' || p.category === 'Basketball')}
+        subtitle={`${count((p) => p.brand === 'Jordan')} styles`}
+        products={by((p) => p.brand === 'Jordan')}
         viewAll="/shop?brand=Jordan"
         chips={[
           chip('Jordan 1 High', 'jordan 1 high'),
           chip('Jordan 1 Mid', 'jordan 1 mid'),
           chip('Jordan 1 Low', 'jordan 1 low'),
+          chip('Jordan 4', 'jordan 4'),
           chip('Basketball', 'basketball'),
         ]}
       />
@@ -93,19 +115,19 @@ export default function Home() {
           <div className="sale-copy">
             <span className="gold-label">Limited time only</span>
             <h2>Winter Vault Sale</h2>
-            <p>Up to 40% off selected grails. Ends Sunday.</p>
+            <p>Up to {maxOff}% off selected pairs. Ends Sunday.</p>
             <Countdown />
             <Link to="/shop?sale=1" className="btn btn--light">Shop the sale <Arrow width={16} height={16} /></Link>
           </div>
           <div className="sale-shoes">
             <motion.div className="sale-photo" initial={{ rotate: -10, y: 40, opacity: 0 }} whileInView={{ rotate: -6, y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}>
-              <Img id={findById(21).image} w={600} h={600} alt="Sale pick" />
+              <Img id={onSale[0]?.image} w={600} h={600} alt="Sale pick" />
             </motion.div>
             <motion.div className="sale-photo" initial={{ rotate: 12, y: 60, opacity: 0 }} whileInView={{ rotate: 7, y: 0, opacity: 1 }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}>
-              <Img id={findById(3).image} w={600} h={600} alt="Sale pick" />
+              <Img id={onSale[1]?.image} w={600} h={600} alt="Sale pick" />
             </motion.div>
           </div>
-          <div className="sale-big"><span>40</span><div>%<br />OFF</div></div>
+          <div className="sale-big"><span>{maxOff}</span><div>%<br />OFF</div></div>
         </motion.div>
       </section>
 
@@ -113,17 +135,17 @@ export default function Home() {
 
       <ProductRail
         title="Nike Dunk"
-        subtitle={`${by((p) => p.name.includes('Dunk')).length} styles · Low, High & SB`}
-        products={by((p) => p.name.includes('Dunk'))}
+        subtitle={`${count((p) => /dunk/i.test(p.name))} styles · Low, High & SB`}
+        products={by((p) => /dunk/i.test(p.name))}
         viewAll="/shop?q=dunk"
         chips={[chip('Dunk Low', 'dunk low'), chip('Dunk High', 'dunk high'), chip('SB Dunk', 'sb dunk'), chip('Air Force 1', 'air force 1')]}
       />
 
       <Spotlight
-        product={findById(8)}
+        product={runner}
         kicker="⚡ Run club pick"
         title={<>Most picked<br />by runners.</>}
-        copy="Free RN Flyknit in University Red. A sock-like upper and a flexible sole, for race day and every day."
+        copy={`${runner.name}. Built for race day and every day, brand new with the original box.`}
         ghost="RUN CLUB"
         bg="#f1efea"
         ink="#111"
@@ -134,31 +156,30 @@ export default function Home() {
 
       <ProductRail
         title="New Balance"
-        subtitle={`${by((p) => p.brand === 'New Balance').length} styles`}
-        products={by((p) => p.brand === 'New Balance' || p.brand === 'Puma')}
+        subtitle={`${count((p) => p.brand === 'New Balance')} styles`}
+        products={by((p) => p.brand === 'New Balance')}
         viewAll="/shop?brand=New%20Balance"
         chips={[
+          chip('NB 1906', '1906'),
           chip('NB 2002R', '2002r'),
-          chip('NB 574', '574'),
-          chip('NB 327', '327'),
-          chip('Puma Suede', 'suede classic'),
-          chip('Puma Retro', 'puma retro runner'),
+          chip('NB 9060', '9060'),
+          chip('NB 530', '530'),
+          chip('NB 990', '990'),
         ]}
       />
 
       <Spotlight
-        product={findById(25)}
-        image={LIFESTYLE.nbFeet}
+        product={nb}
         kicker="✳ Grey days, done right"
         title={<>Made in<br />the city.</>}
-        copy="New Balance 2002R in Rain Cloud and Purple. A 2000s runner rebuilt with ABZORB cushioning and premium suede."
-        ghost="2002R"
+        copy={`${nb.name}. A New Balance favourite, brand new with the original box.`}
+        ghost="NEW BALANCE"
         bg="#161d3b"
         cta="#6b7bff"
         ctaInk="#0b1030"
       />
 
-      <ProductRail title="Ready to ship" subtitle="● In hand · dispatch in 24 hrs" products={by((p) => p.tags.includes('instant'))} viewAll="/shop?tag=instant" tone="grey" />
+      <ProductRail title="Under ₹10,000" subtitle={`${count((p) => p.inStock && p.price < 10000)} pairs in stock`} products={by((p) => p.price < 10000)} viewAll="/shop?price=0" tone="grey" />
 
       {recentProducts.length > 0 && <ProductRail title="Recently viewed" products={recentProducts} />}
 
@@ -178,7 +199,7 @@ export default function Home() {
       <section className="container stats">
         <div><strong><CountUp to={2020} /></strong><small>Founded</small></div>
         <div><strong><CountUp to={50000} suffix="+" /></strong><small>Sneakerheads served</small></div>
-        <div><strong><CountUp to={2553} suffix="+" /></strong><small>Styles listed</small></div>
+        <div><strong><CountUp to={PRODUCTS.length} suffix="+" /></strong><small>Styles listed</small></div>
       </section>
 
       <Perks />

@@ -10,13 +10,14 @@ const WIPE = 1.1 // seconds
 const EASE = [0.76, 0, 0.24, 1]
 const HERO_SIZES = '(max-width: 700px) 100vw, (max-width: 1400px) 92vw, 1300px'
 
+// Each slide is an editorial photo that links to a collection of real pairs.
 const SLIDES = [
-  { img: '1552346154-21d32810aba3', product: 14, bg: '#8a0d14', kicker: 'Drop of the week', title: ['Step into', 'greatness.'], copy: 'Bred toe, buttery leather and a low-cut silhouette that goes with everything. Verified by hand before it ships.', pos: '60% 50%' },
-  { img: '1542291026-7eec264c27ff', product: 8, bg: '#163f73', kicker: 'Run club pick', title: ['Built', 'to move.'], copy: 'A sock-like knit upper and a flexible sole for runs that turn into the rest of your day.', pos: '70% 50%' },
-  { img: '1718220095476-7916e897fc55', product: 16, bg: '#1f5040', kicker: 'Terrace classic', title: ['Samba', 'season.'], copy: 'The OG indoor trainer: soft leather, suede T-toe and the gum sole everyone is chasing.', pos: '50% 60%' },
-  { img: '1559745206-ca4056293ddc', to: '/shop?brand=New%20Balance', label: 'New Balance', bg: '#46505c', kicker: 'Grey days', title: ['Made for', 'the city.'], copy: 'Retro runners from New Balance: 574, 2002R, 9060 and more. Comfort that looks the part.', pos: '50% 70%' },
-  { img: '1595950653106-6c9ebd614d3a', product: 4, bg: '#5e4a82', kicker: 'Fresh colourway', title: ['Soft', 'power.'], copy: 'Stacked midsole, doubled-up details and a pastel palette made for summer fits.', pos: '50% 50%' },
-  { img: '1787461361732-b147a1a2d886', product: 12, bg: '#1c1c1c', kicker: 'Hype restock', title: ['Black. White.', 'Forever.'], copy: 'The high-top that started it all, in the colourway that never misses. Limited sizes in the vault.', pos: '50% 50%' },
+  { img: '1552346154-21d32810aba3', to: '/shop?brand=Jordan', label: 'Jordan', bg: '#8a0d14', kicker: 'Air Jordan', title: ['Step into', 'greatness.'], copy: 'Jordan 1 Highs, Mids and Lows, plus 3s, 4s and 11s. Every pair verified by hand before it ships.', pos: '60% 50%' },
+  { img: '1542291026-7eec264c27ff', to: '/shop?cat=Running', label: 'Run club', bg: '#163f73', kicker: 'Run club pick', title: ['Built', 'to move.'], copy: 'Runners from On, Nike, Hoka, ASICS, Saucony and more, for runs that turn into the rest of your day.', pos: '70% 50%' },
+  { img: '1718220095476-7916e897fc55', to: '/shop?q=samba', label: 'Samba', bg: '#1f5040', kicker: 'Terrace classic', title: ['Samba', 'season.'], copy: 'The OG indoor trainer: soft leather, suede T-toe and the gum sole everyone is chasing.', pos: '50% 60%' },
+  { img: '1559745206-ca4056293ddc', to: '/shop?brand=New%20Balance', label: 'New Balance', bg: '#46505c', kicker: 'Grey days', title: ['Made for', 'the city.'], copy: 'Retro runners from New Balance: 1906R, 2002R, 9060, 530 and more. Comfort that looks the part.', pos: '50% 70%' },
+  { img: '1595950653106-6c9ebd614d3a', to: '/shop?tag=new', label: 'New drops', bg: '#5e4a82', kicker: 'Fresh in', title: ['New', 'drops.'], copy: 'Fresh pairs land in the vault every week. See what just arrived.', pos: '50% 50%' },
+  { img: '1787461361732-b147a1a2d886', to: '/shop?tag=hype', label: 'Hype', bg: '#1c1c1c', kicker: 'Grails', title: ['Black. White.', 'Forever.'], copy: 'Collabs and grails: Travis Scott, Off-White, SB Dunks and more. Limited sizes in the vault.', pos: '50% 50%' },
 ]
 
 export default function HeroSlider() {

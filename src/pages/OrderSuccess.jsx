@@ -1,7 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { findById, formatINR } from '../data/products'
+import { findById, formatINR, sizeLabel } from '../data/products'
 import Img from '../components/Img'
 import { Check } from '../components/Icons'
 
@@ -22,8 +22,8 @@ export default function OrderSuccess() {
             const p = findById(it.id)
             return (
               <motion.div key={i} className="mini-line" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.1 }}>
-                <div className="mini-thumb"><Img id={p.image} w={220} h={220} alt={p.name} /></div>
-                <div><strong>{p.name}</strong><small>UK {it.size} × {it.qty}</small></div>
+                <div className="mini-thumb"><Img id={p?.image} w={220} h={220} alt={p?.name || it.name} /></div>
+                <div><strong>{p?.name || it.name}</strong><small>{sizeLabel(it.size)} × {it.qty}</small></div>
                 <span>{formatINR(it.price * it.qty)}</span>
               </motion.div>
             )

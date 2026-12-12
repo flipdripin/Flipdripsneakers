@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { SIZES } from '../data/products'
+import { CHART_SIZES } from '../data/products'
 import { CHART_BRANDS, SIZE_CHARTS } from '../data/sizeCharts'
 
 // Brand tabs + that brand's men's chart. `highlight` marks a UK size (e.g. the one picked).
@@ -23,7 +23,7 @@ export default function SizeCharts({ brand, highlight }) {
           <table className="size-table">
             <thead><tr><th>UK</th><th>US (M)</th><th>EU</th><th>Foot (cm)</th></tr></thead>
             <tbody>
-              {SIZES.map((s) => {
+              {CHART_SIZES.map((s) => {
                 const r = chart[s]
                 return <tr key={s} className={highlight === s ? 'on' : ''}><td>{r.UK}</td><td>{r.US}</td><td>{r.EU}</td><td>{r.cm.toFixed(1)}</td></tr>
               })}

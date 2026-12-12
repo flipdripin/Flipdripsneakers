@@ -51,10 +51,10 @@ export default function CartDrawer() {
                         </Link>
                         <div className="line-info">
                           <strong>{l.product.name}</strong>
-                          <small>UK {l.size} · {l.product.colorway}</small>
+                          <small>{[l.size, l.product.colorway].filter(Boolean).join(' · ')}</small>
                           <div className="line-row">
                             <QtyStepper value={l.qty} onChange={(q) => setQty(l.key, q)} />
-                            <span className="price">{formatINR(l.product.price * l.qty)}</span>
+                            <span className="price">{formatINR(l.price * l.qty)}</span>
                           </div>
                         </div>
                         <button className="icon-btn" onClick={() => removeFromCart(l.key)} aria-label="Remove"><Trash width={18} height={18} /></button>

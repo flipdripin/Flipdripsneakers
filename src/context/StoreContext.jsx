@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { findById, FREE_SHIPPING_OVER, PROMO_CODES, SHIPPING_FEE } from '../data/products'
+import { findById, FREE_SHIPPING_OVER, mrpFor, priceFor, PROMO_CODES, SHIPPING_FEE, sizeLabel } from '../data/products'
 import { supabase } from '../lib/supabase'
 import { setTrackedUser, track } from '../lib/track'
 
@@ -27,7 +27,7 @@ const toAddress = (a) => ({ id: a.id, label: a.label, line1: a.line1, line2: a.l
 const toOrder = (o) => ({
   id: o.id,
   date: o.created_at,
-  items: (o.order_items || []).map((i) => ({ id: i.product_id, size: Number(i.size), qty: i.qty, price: i.unit_price })),
+  items: (o.order_items || []).map((i) => ({ id: i.product_id, name: i.name, size: sizeLabel(i.size), qty: i.qty, price: i.unit_price })),
   total: o.total,
   status: o.status,
   payment: o.payment_method,
@@ -98,7 +98,7 @@ export function StoreProvider({ children }) {
       if (!dbError(a.error, 'load addresses')) setAddresses(a.data.map(toAddress))
 
       if (!dbError(c.error, 'load cart')) {
-        const saved = c.data.map((r) => ({ key: cartKey(r.product_id, Number(r.size)), id: r.product_id, size: Number(r.size), qty: r.qty }))
+        const saved = c.data.map((r) => ({ key: cartKey(r.product_id, r.size), id: r.product_id, size: r.size, qty: r.qty }))
         setCart((local) => {
           const merged = new Map(saved.map((l) => [l.key, l]))
           local.forEach((l) => { if (!merged.has(l.key)) merged.set(l.key, l) })
@@ -143,7 +143,7 @@ export function StoreProvider({ children }) {
       const newQty = Math.min((hit?.qty || 0) + qty, 5)
       saveLine(product.id, size, newQty)
       setCart((c) => (c.some((x) => x.key === key) ? c.map((x) => (x.key === key ? { ...x, qty: newQty } : x)) : [...c, { key, id: product.id, size, qty: newQty }]))
-      track('add_to_cart', { product_id: product.id, name: product.name, size, qty, price: product.price })
+      track('add_to_cart', { product_id: product.id, name: product.name, size, qty, price: priceFor(product, size) })
       setCartOpen(true)
     },
     [cart, saveLine, setCart],
@@ -190,10 +190,14 @@ export function StoreProvider({ children }) {
   }, [setRecent])
 
   // ── Totals (display; the database recalculates when the order is placed) ──
-  const lines = useMemo(() => cart.map((l) => ({ ...l, product: findById(l.id) })).filter((l) => l.product), [cart])
+  // A line is kept only if its product and size still exist (older carts may hold retired pairs).
+  const lines = useMemo(() => cart
+    .map((l) => ({ ...l, product: findById(l.id) }))
+    .filter((l) => l.product && l.product.sizes.some((s) => s.label === l.size))
+    .map((l) => ({ ...l, price: priceFor(l.product, l.size), mrp: mrpFor(l.product, l.size) })), [cart])
   const count = lines.reduce((s, l) => s + l.qty, 0)
-  const subtotal = lines.reduce((s, l) => s + l.qty * l.product.price, 0)
-  const savings = lines.reduce((s, l) => s + l.qty * (l.product.mrp - l.product.price), 0)
+  const subtotal = lines.reduce((s, l) => s + l.qty * l.price, 0)
+  const savings = lines.reduce((s, l) => s + l.qty * (l.mrp - l.price), 0)
   const promoInfo = promo ? PROMO_CODES[promo] : null
   let promoOff = 0
   if (promoInfo?.pct) promoOff = Math.round((subtotal * promoInfo.pct) / 100)
@@ -222,7 +226,7 @@ export function StoreProvider({ children }) {
     } else {
       order = { id: 'FD' + Date.now().toString().slice(-7), date: new Date().toISOString(), total, status: 'Placed' }
     }
-    return { ...order, items: lines.map(({ id, size, qty, product }) => ({ id, size, qty, price: product.price })), payment, shipTo }
+    return { ...order, items: lines.map(({ id, size, qty, price, product }) => ({ id, name: product.name, size, qty, price })), payment, shipTo }
   }
   // Step 2: once paid, record it in the account and empty the bag.
   const completeOrder = (order) => {

@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
 import { useScrollLock } from './SmoothScroll'
-import { BRANDS, CATEGORIES, PRODUCTS, formatINR } from '../data/products'
+import { CATEGORIES, PRODUCTS, TOP_BRANDS, formatINR } from '../data/products'
 import Img, { preload } from './Img'
 import { Arrow, Bag, Close, Heart, Menu, Search, User, Chevron, Instagram } from './Icons'
 import { CONTACT } from '../data/contact'
@@ -23,7 +23,7 @@ const LINKS = [
   { to: '/shop?tag=new', label: 'New Drops' },
   { to: '/brands', label: 'Brands', mega: true },
   { to: '/shop?cat=Running', label: 'Running' },
-  { to: '/shop?tag=instant', label: 'Instant Ship' },
+  { to: '/shop?tag=bestseller', label: 'Best Sellers' },
   { to: '/about', label: 'Legit Check' },
 ]
 
@@ -124,18 +124,21 @@ export default function Navbar() {
   )
 }
 
-const FEATURE = PRODUCTS.find((p) => p.id === 12)
-const topPicks = (match) => PRODUCTS.filter(match).sort((a, b) => b.rating * Math.log(b.reviews) - a.rating * Math.log(a.reviews))
+// The catalogue is already ordered (in stock, best sellers, newest), so the first matches are the top picks.
+const LIVE = PRODUCTS.filter((p) => p.inStock)
+const FEATURE = LIVE.find((p) => p.tags.includes('bestseller') && p.tags.includes('hype')) || LIVE[0] || PRODUCTS[0]
+const topPicks = (match) => LIVE.filter(match)
+const countOf = (match) => PRODUCTS.filter(match).length
 
 // What the right-hand panel shows for each hovered link.
 const PREVIEWS = {
-  ...Object.fromEntries(BRANDS.map((b) => {
+  ...Object.fromEntries(TOP_BRANDS.map((b) => {
     const picks = topPicks((p) => p.brand === b.name)
-    return [`brand:${b.name}`, { kicker: b.tagline, title: b.name, image: b.image, count: picks.length, picks: picks.slice(0, 3), to: `/shop?brand=${encodeURIComponent(b.name)}`, from: Math.min(...picks.map((p) => p.price)) }]
+    return [`brand:${b.name}`, { kicker: b.tagline, title: b.name, image: b.image, count: countOf((p) => p.brand === b.name), picks: picks.slice(0, 3), to: `/shop?brand=${encodeURIComponent(b.name)}`, from: Math.min(...picks.map((p) => p.price)) }]
   })),
   ...Object.fromEntries(CATEGORIES.map((c) => {
     const picks = topPicks((p) => p.category === c.name)
-    return [`cat:${c.name}`, { kicker: 'Category', title: c.name, image: c.image, count: picks.length, picks: picks.slice(0, 3), to: `/shop?cat=${encodeURIComponent(c.name)}`, from: Math.min(...picks.map((p) => p.price)) }]
+    return [`cat:${c.name}`, { kicker: 'Category', title: c.name, image: c.image, count: c.count, picks: picks.slice(0, 3), to: `/shop?cat=${encodeURIComponent(c.name)}`, from: Math.min(...picks.map((p) => p.price)) }]
   })),
 }
 let preloaded = false
@@ -179,7 +182,7 @@ function MegaMenu({ onClose }) {
       transition={{ type: 'spring', stiffness: 340, damping: 32, mass: 0.8 }}
       onMouseLeave={() => setActive(null)}
     >
-      {column('Brands', BRANDS.map((b) => ({ name: b.name, count: PREVIEWS[`brand:${b.name}`].count, to: PREVIEWS[`brand:${b.name}`].to })), 'brand')}
+      {column('Brands', TOP_BRANDS.map((b) => ({ name: b.name, count: PREVIEWS[`brand:${b.name}`].count, to: PREVIEWS[`brand:${b.name}`].to })), 'brand')}
       {column('Categories', CATEGORIES.map((c) => ({ name: c.name, count: PREVIEWS[`cat:${c.name}`].count, to: PREVIEWS[`cat:${c.name}`].to })), 'cat')}
       <div className="mega-stage">
         <AnimatePresence mode="popLayout" initial={false}>
@@ -243,7 +246,8 @@ function SearchOverlay({ onClose }) {
   const results = useMemo(() => {
     const s = q.trim().toLowerCase()
     if (!s) return []
-    return PRODUCTS.filter((p) => `${p.name} ${p.brand} ${p.category} ${p.colorway}`.toLowerCase().includes(s)).slice(0, 6)
+    const words = s.split(/\s+/)
+    return PRODUCTS.filter((p) => words.every((w) => `${p.name} ${p.brand} ${p.line || ''} ${p.category} ${p.colorway}`.toLowerCase().includes(w))).sort((a, b) => b.inStock - a.inStock).slice(0, 6)
   }, [q])
   const submit = (e) => {
     e.preventDefault()
@@ -273,7 +277,7 @@ function SearchOverlay({ onClose }) {
             <motion.div key={p.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }}>
               <Link to={`/product/${p.slug}`} className="search-hit" onClick={onClose}>
                 <div className="search-thumb"><Img id={p.image} w={220} h={220} alt={p.name} /></div>
-                <div><strong>{p.name}</strong><small>{p.brand} · {p.colorway}</small></div>
+                <div><strong>{p.name}</strong><small>{[p.brand, p.colorway].filter(Boolean).join(' · ')}</small></div>
                 <span>{formatINR(p.price)}</span>
               </Link>
             </motion.div>

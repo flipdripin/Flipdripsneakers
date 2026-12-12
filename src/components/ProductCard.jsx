@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { SIZES, discount, formatINR } from '../data/products'
+import { discount, formatINR, shortSize } from '../data/products'
 import Img, { preload } from './Img'
-import { Bolt, Heart, Star, Truck } from './Icons'
+import { Bolt, Heart, Truck } from './Icons'
 
 export default function ProductCard({ product: p, index = 0, inRail = false }) {
   const { wishlist, toggleWish, addToCart, toast } = useStore()
@@ -25,7 +25,9 @@ export default function ProductCard({ product: p, index = 0, inRail = false }) {
     >
       <div className="card-media">
         <div className="card-badges">
-          {p.tags.includes('instant') ? (
+          {!p.inStock ? (
+            <span className="tag tag--dark">Sold out</span>
+          ) : p.tags.includes('instant') ? (
             <span className="tag tag--navy"><Bolt width={12} height={12} /> Instant ship</span>
           ) : off > 0 ? (
             <span className="tag tag--red">{off}% off</span>
@@ -40,20 +42,17 @@ export default function ProductCard({ product: p, index = 0, inRail = false }) {
           <Img id={p.image} w={560} h={560} alt={p.name} className="card-img" />
         </Link>
         <span className="card-ship"><Truck width={13} height={13} /> Free shipping</span>
-        <button className="quick-btn" onClick={() => setQuick(true)}>Quick add</button>
+        {p.inStock && <button className="quick-btn" onClick={() => setQuick(true)}>Quick add</button>}
         <AnimatePresence>
           {quick && (
             <motion.div className="quick-sizes" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'tween', duration: 0.25 }}>
-              <span className="eyebrow">Select size (UK)</span>
+              <span className="eyebrow">Select size{p.sizes.every((s) => s.label.startsWith('UK')) ? ' (UK)' : ''}</span>
               <div className="quick-grid">
-                {SIZES.map((s) => {
-                  const out = p.soldOut.includes(s)
-                  return (
-                    <button key={s} disabled={out} onClick={() => { addToCart(p, s); toast(`Added ${p.name} · UK ${s}`); setQuick(false) }}>
-                      {s}
-                    </button>
-                  )
-                })}
+                {p.sizes.map((s) => (
+                  <button key={s.label} disabled={!s.ok} title={s.label} onClick={() => { addToCart(p, s.label); toast(`Added ${p.name} · ${s.label}`); setQuick(false) }}>
+                    {shortSize(s.label)}
+                  </button>
+                ))}
               </div>
             </motion.div>
           )}
@@ -64,9 +63,8 @@ export default function ProductCard({ product: p, index = 0, inRail = false }) {
         <h3>{p.name}</h3>
         <div className="card-meta">
           <span className="price">
-            {formatINR(p.price)} {off > 0 && <s>{formatINR(p.mrp)}</s>}
+            {p.priceVaries && <small>From </small>}{formatINR(p.price)} {off > 0 && <s>{formatINR(p.mrp)}</s>}
           </span>
-          <span className="rating"><Star width={13} height={13} /> {p.rating} <small>({p.reviews >= 1000 ? (p.reviews / 1000).toFixed(1) + 'k' : p.reviews})</small></span>
         </div>
       </Link>
     </motion.article>

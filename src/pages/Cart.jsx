@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
-import { PRODUCTS, SIZES, formatINR } from '../data/products'
+import { PRODUCTS, formatINR } from '../data/products'
 import Img from '../components/Img'
 import QtyStepper from '../components/QtyStepper'
 import ProductRail from '../components/ProductRail'
@@ -45,7 +45,7 @@ export function OrderSummary({ cta }) {
 
 export default function Cart() {
   const { cart, subtotal, setQty, removeFromCart, changeSize, toggleWish, wishlist, count } = useStore()
-  const picks = PRODUCTS.filter((p) => p.tags.includes('bestseller') && !cart.some((l) => l.id === p.id))
+  const picks = PRODUCTS.filter((p) => p.inStock && p.tags.includes('bestseller') && !cart.some((l) => l.id === p.id)).slice(0, 12)
 
   if (!cart.length)
     return (
@@ -74,12 +74,12 @@ export default function Cart() {
                   <div className="cart-info">
                     <span className="card-brand">{l.product.brand}</span>
                     <Link to={`/product/${l.product.slug}`}><strong>{l.product.name}</strong></Link>
-                    <small className="muted">{l.product.colorway}</small>
+                    {l.product.colorway && <small className="muted">{l.product.colorway}</small>}
                     <div className="cart-controls">
                       <label className="mini-select">
-                        Size (UK)
-                        <select value={l.size} onChange={(e) => changeSize(l.key, Number(e.target.value))}>
-                          {SIZES.filter((s) => !l.product.soldOut.includes(s)).map((s) => <option key={s} value={s}>{s}</option>)}
+                        Size
+                        <select value={l.size} onChange={(e) => changeSize(l.key, e.target.value)}>
+                          {l.product.sizes.filter((s) => s.ok || s.label === l.size).map((s) => <option key={s.label} value={s.label}>{s.label}{l.product.priceVaries ? ` · ${formatINR(s.price)}` : ''}</option>)}
                         </select>
                       </label>
                       <QtyStepper value={l.qty} onChange={(q) => setQty(l.key, q)} />
@@ -90,8 +90,8 @@ export default function Cart() {
                     </div>
                   </div>
                   <div className="cart-price">
-                    <strong>{formatINR(l.product.price * l.qty)}</strong>
-                    {l.product.mrp > l.product.price && <s>{formatINR(l.product.mrp * l.qty)}</s>}
+                    <strong>{formatINR(l.price * l.qty)}</strong>
+                    {l.mrp > l.price && <s>{formatINR(l.mrp * l.qty)}</s>}
                   </div>
                 </motion.div>
               ))}

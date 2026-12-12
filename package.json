@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "db:seed-sql": "node scripts/seed-sql.mjs"
+    "catalog": "python3 scripts/import_crepdog.py",
+    "catalog:push": "python3 scripts/import_crepdog.py --push"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -159,8 +159,8 @@ export default function Checkout() {
                   {cart.map((l) => (
                     <div key={l.key} className="mini-line">
                       <div className="mini-thumb"><Img id={l.product.image} w={220} h={220} alt={l.product.name} /></div>
-                      <div><strong>{l.product.name}</strong><small>UK {l.size} × {l.qty}</small></div>
-                      <span>{formatINR(l.product.price * l.qty)}</span>
+                      <div><strong>{l.product.name}</strong><small>{l.size} × {l.qty}</small></div>
+                      <span>{formatINR(l.price * l.qty)}</span>
                     </div>
                   ))}
                 </>
