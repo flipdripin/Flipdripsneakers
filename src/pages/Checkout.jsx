@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
@@ -8,6 +8,7 @@ import { OrderSummary } from './Cart'
 import { Check, Lock } from '../components/Icons'
 import { track } from '../lib/track'
 import { payForOrder, PaymentCancelled } from '../lib/razorpay'
+import { useLenis } from '../components/SmoothScroll'
 
 const STEPS = ['Shipping', 'Payment', 'Review']
 const PAYMENTS = [
@@ -28,6 +29,18 @@ export default function Checkout() {
   const [placeErr, setPlaceErr] = useState('')
   // The order created for this bag, kept so a cancelled payment can be retried without a duplicate order.
   const [pending, setPending] = useState(null)
+  // Each step starts at the top of the form: otherwise, after "Continue" near the bottom of a
+  // long step, the next (shorter) step is out of view and the page looks empty.
+  const lenis = useLenis()
+  const top = useRef(null)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    const el = top.current
+    if (!el || el.getBoundingClientRect().top > 160) return
+    const y = el.getBoundingClientRect().top + window.scrollY - 140
+    lenis ? lenis.scrollTo(y, { duration: 0.6 }) : window.scrollTo({ top: y, behavior: 'smooth' })
+  }, [step, lenis])
 
   if (!cart.length)
     return (
@@ -96,7 +109,7 @@ export default function Checkout() {
   return (
     <div className="container checkout">
       <h1 className="display">Checkout</h1>
-      <div className="stepper">
+      <div className="stepper" ref={top}>
         {STEPS.map((s, i) => (
           <button key={s} className={`step ${i === step ? 'step--on' : ''} ${i < step ? 'step--done' : ''}`} onClick={() => i < step && setStep(i)}>
             <span>{i < step ? <Check width={14} /> : i + 1}</span> {s}
