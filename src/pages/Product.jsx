@@ -99,13 +99,13 @@ export default function Product() {
                 <button className="round-btn round-btn--light" onClick={() => setView((view + 1) % p.gallery.length)} aria-label="Next photo"><Arrow /></button>
               </div>}
             </div>
-            <div className="thumbs">
+            {p.gallery.length > 1 && <div className="thumbs">
               {p.gallery.map((g, k) => (
                 <button key={g + k} className={`thumb ${view === k ? 'thumb--on' : ''}`} onClick={() => setView(k)}>
                   <Img id={g} w={220} h={200} alt="" />
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
 
           <div className="pdp-info">

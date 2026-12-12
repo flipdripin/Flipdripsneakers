@@ -31,7 +31,8 @@ const full = (u) => (u.startsWith('~') ? raw.cdn + u.slice(1) : u)
 
 export const PRODUCTS = raw.products.map((r) => {
   const sizes = r.z.map(([label, uk, price, mrp, ok]) => ({ label, uk, price, mrp, ok: !!ok }))
-  const gallery = r.g.map(full)
+  // One photo per shoe: only the first image is shown anywhere.
+  const gallery = r.g.slice(0, 1).map(full)
   return {
     id: r.i,
     slug: r.s,
