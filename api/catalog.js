@@ -11,7 +11,11 @@ const ukOf = (label) => {
   const m = /^UK (\d{1,2}(?:\.5)?)\b/.exec(label)
   return m ? Number(m[1]) : null
 }
-const DEFAULTS = { announcements: [], free_shipping_over: 5000, shipping_fee: 199 }
+const DEFAULTS = { announcements: [], free_shipping_over: 5000, shipping_fee: 199, sale_percent: 0 }
+// Store-wide sale (Admin → Settings): same rounding as place_order in supabase/sale.sql,
+// so the price shown is the price charged. The old price stays as the struck-through MRP.
+const saleOf = (v) => Math.min(Math.max(Math.round(Number(v) || 0), 0), 90)
+const cut = (price, pct) => (pct ? Math.round((price * (100 - pct)) / 100) : price)
 
 export async function GET() {
   const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
@@ -31,8 +35,10 @@ export async function GET() {
   const { data: srows } = await db.from('settings').select('key,value') // missing table → defaults
   for (const r of srows || []) settings[r.key] = r.value
 
+  const sale = saleOf(settings.sale_percent)
+  settings.sale_percent = sale
   const products = rows.map((r) => {
-    const sizes = (r.sizes || []).map((z) => [z.s, ukOf(z.s), z.p, Math.max(z.m || 0, z.p), z.ok ? 1 : 0])
+    const sizes = (r.sizes || []).map((z) => [z.s, ukOf(z.s), cut(z.p, sale), Math.max(z.m || 0, z.p), z.ok ? 1 : 0])
     const open = sizes.filter((z) => z[4])
     const pool = open.length ? open : sizes
     const cheapest = pool.length ? pool.reduce((a, b) => (b[2] < a[2] ? b : a)) : null
@@ -41,7 +47,7 @@ export async function GET() {
     if (sizes.length && !open.length) tags.push('soldout')
     return {
       i: r.id, s: r.slug, n: r.name, b: r.brand, l: r.line || null, c: r.category, w: r.colorway || null,
-      p: cheapest ? cheapest[2] : r.price, m: cheapest ? cheapest[3] : r.mrp, g: gallery, z: sizes, t: tags,
+      p: cheapest ? cheapest[2] : cut(r.price, sale), m: cheapest ? cheapest[3] : Math.max(r.mrp || 0, r.price), g: gallery, z: sizes, t: tags,
       d: (r.published_at || '').slice(0, 10),
     }
   })

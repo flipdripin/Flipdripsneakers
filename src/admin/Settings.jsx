@@ -15,7 +15,7 @@ export default function Settings() {
     run(db.from('settings').select('key,value'))
       .then((rows) => {
         const m = Object.fromEntries(rows.map((r) => [r.key, r.value]))
-        setS({ announcements: Array.isArray(m.announcements) ? m.announcements : [], free_shipping_over: m.free_shipping_over ?? 5000, shipping_fee: m.shipping_fee ?? 199 })
+        setS({ announcements: Array.isArray(m.announcements) ? m.announcements : [], free_shipping_over: m.free_shipping_over ?? 5000, shipping_fee: m.shipping_fee ?? 199, sale_percent: m.sale_percent ?? 0 })
       })
       .catch((e) => setErr(e.message))
     loadAdmins()
@@ -24,6 +24,8 @@ export default function Settings() {
   const save = async () => {
     const free = Math.round(Number(s.free_shipping_over)), fee = Math.round(Number(s.shipping_fee))
     if (!(free >= 0) || !(fee >= 0)) return toast('Shipping amounts must be 0 or more', 'err')
+    const sale = Number(s.sale_percent || 0)
+    if (!Number.isInteger(sale) || sale < 0 || sale > 90) return toast('Sale must be a whole number from 0 to 90', 'err')
     const ann = s.announcements.map((a) => a.trim()).filter(Boolean)
     setSaving(true)
     try {
@@ -31,8 +33,9 @@ export default function Settings() {
         { key: 'announcements', value: ann, updated_at: new Date().toISOString() },
         { key: 'free_shipping_over', value: free, updated_at: new Date().toISOString() },
         { key: 'shipping_fee', value: fee, updated_at: new Date().toISOString() },
+        { key: 'sale_percent', value: sale, updated_at: new Date().toISOString() },
       ]))
-      setS({ ...s, announcements: ann })
+      setS({ ...s, announcements: ann, sale_percent: sale })
       toast('Settings saved. Live on the store within a minute')
     } catch (e) { toast(e.message, 'err') } finally { setSaving(false) }
   }
@@ -69,6 +72,23 @@ export default function Settings() {
           <button className="adm-btn adm-btn--sm" onClick={() => setS({ ...s, announcements: [...s.announcements, ''] })}>+ Add message</button>
         </section>
         <div>
+          <section className="adm-card">
+            <h2>Store-wide sale</h2>
+            <p className="adm-muted adm-small">Take a % off every product at once. Each product keeps its own price in Products; the sale is applied on top, and the old price shows struck through.</p>
+            <div className="adm-form">
+              <label>Discount on all products (%)<input className="adm-input" type="number" min="0" max="90" step="1" value={s.sale_percent} onChange={(e) => setS({ ...s, sale_percent: e.target.value === '' ? '' : Number(e.target.value) })} /></label>
+            </div>
+            <div className="adm-row">
+              {[0, 10, 15, 20, 30].map((v) => (
+                <button key={v} type="button" className={`adm-btn adm-btn--sm ${Number(s.sale_percent) === v ? 'adm-btn--dark' : ''}`} onClick={() => setS({ ...s, sale_percent: v })}>{v ? `${v}% off` : 'No sale'}</button>
+              ))}
+            </div>
+            <p className="adm-muted adm-small">
+              {Number(s.sale_percent) > 0
+                ? `Example: a ₹10,000 pair will sell for ₹${Math.round(10000 * (100 - Number(s.sale_percent)) / 100).toLocaleString('en-IN')}. Checkout charges the sale price. Promo codes still apply on top.`
+                : 'No sale running. Products sell at their normal price.'}
+            </p>
+          </section>
           <section className="adm-card">
             <h2>Shipping</h2>
             <div className="adm-form">

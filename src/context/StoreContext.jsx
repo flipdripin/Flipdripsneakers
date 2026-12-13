@@ -146,14 +146,15 @@ export function StoreProvider({ children }) {
   }, [dbError])
 
   const addToCart = useCallback(
-    (product, size, qty = 1) => {
+    // open: false skips the drawer, e.g. for "Buy it now", which goes straight to checkout.
+    (product, size, qty = 1, { open = true } = {}) => {
       const key = cartKey(product.id, size)
       const hit = cart.find((x) => x.key === key)
       const newQty = Math.min((hit?.qty || 0) + qty, 5)
       saveLine(product.id, size, newQty)
       setCart((c) => (c.some((x) => x.key === key) ? c.map((x) => (x.key === key ? { ...x, qty: newQty } : x)) : [...c, { key, id: product.id, size, qty: newQty }]))
       track('add_to_cart', { product_id: product.id, name: product.name, size, qty, price: priceFor(product, size) })
-      setCartOpen(true)
+      if (open) setCartOpen(true)
     },
     [cart, saveLine, setCart],
   )

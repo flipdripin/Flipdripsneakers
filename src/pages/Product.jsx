@@ -62,7 +62,7 @@ export default function Product() {
       toast('Pick a size first', 'err')
       return
     }
-    addToCart(p, size, qty)
+    addToCart(p, size, qty, { open: !buyNow })
     setAdded(true)
     setTimeout(() => setAdded(false), 1800)
     if (buyNow) navigate('/checkout')
