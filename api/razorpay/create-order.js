@@ -22,7 +22,9 @@ export async function POST(req) {
   let rOrder = null
   if (order.razorpay_order_id) {
     rOrder = await rzp(`/orders/${order.razorpay_order_id}`).catch(() => null)
-    if (rOrder && (rOrder.status === 'paid' || rOrder.amount !== amount * 100)) rOrder = null
+    // Razorpay already has the money (the confirmation just hasn't reached us yet): never charge twice.
+    if (rOrder?.status === 'paid' || (rOrder?.amount_paid || 0) > 0) return json({ error: 'This order is already paid', paid: true }, 409)
+    if (rOrder && rOrder.amount !== amount * 100) rOrder = null
   }
   if (!rOrder) {
     try {

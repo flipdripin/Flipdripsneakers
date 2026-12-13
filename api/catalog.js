@@ -54,7 +54,7 @@ export async function GET() {
   // Same order as the import: in stock first, best sellers, then newest.
   products.sort((a, b) => (a.t.includes('soldout') - b.t.includes('soldout')) || (b.t.includes('bestseller') - a.t.includes('bestseller')) || (b.d > a.d ? 1 : b.d < a.d ? -1 : 0) || b.i - a.i)
 
-  return send({ cdn: CDN, products, settings }, 200, 'public, max-age=0, s-maxage=60, stale-while-revalidate=600')
+  return send({ cdn: CDN, products, settings }, 200, 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400')
 }
 
 const send = (body, status, cache = 'no-store') =>

@@ -195,6 +195,7 @@ function Settings() {
   useEffect(() => { setF({ name: user.name, phone: user.phone, size: user.size }); if (user.prefs) setPrefs(user.prefs) }, [user.name, user.phone, user.size, user.prefs])
   const save = async (e) => {
     e.preventDefault()
+    if (!user.loaded) return
     setBusy(true)
     try {
       await updateProfile({ name: f.name.trim(), phone: f.phone.trim(), size: Number(f.size), prefs })
@@ -205,6 +206,7 @@ function Settings() {
     if (pw.length < 6) return toast('Password needs 6+ characters', 'err')
     try { await changePassword(pw); setPw(''); toast('Password changed') } catch (ex) { toast(ex.message, 'err') }
   }
+  if (!user.loaded) return <div className="empty"><span className="spinner" /></div>
   return (
     <form onSubmit={save}>
       <h3>Personal details</h3>

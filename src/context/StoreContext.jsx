@@ -64,6 +64,19 @@ export function StoreProvider({ children }) {
   const uid = session?.user?.id || null
   const uidRef = useRef(null)
   uidRef.current = uid
+  // Cart/wishlist changes made before the account has finished loading (the session restores a moment
+  // after the page opens) are queued here and replayed on top of the account's copy, so they aren't lost.
+  // The queue is also kept in localStorage, so a change made just before a reload isn't lost.
+  const syncedRef = useRef(false)
+  const pendingRef = useRef(null)
+  if (pendingRef.current === null) {
+    try { pendingRef.current = JSON.parse(localStorage.getItem('kv.pending') || '[]') } catch { pendingRef.current = [] }
+  }
+  const queueOp = (op) => {
+    pendingRef.current.push(op)
+    try { localStorage.setItem('kv.pending', JSON.stringify(pendingRef.current.slice(-50))) } catch { /* storage full or blocked */ }
+  }
+  const clearQueue = () => { pendingRef.current = []; localStorage.removeItem('kv.pending') }
 
   const toast = useCallback((msg, kind = 'ok') => {
     const id = Math.random().toString(36).slice(2)
@@ -90,10 +103,15 @@ export function StoreProvider({ children }) {
     if (!dbError(error, 'load orders')) setDbOrders(data.filter((o) => o.status !== 'Awaiting payment').map(toOrder))
   }, [dbError])
 
+  useEffect(() => {
+    if (authReady && !uid) { syncedRef.current = true; clearQueue() }
+  }, [authReady, uid])
+
   // ── Load the signed-in account, merging in what was done as a guest ──
   useEffect(() => {
     setTrackedUser(uid)
     if (!supabase || !uid) { setProfile(null); setAddresses([]); setDbOrders([]); return }
+    syncedRef.current = false
     let cancelled = false
     ;(async () => {
       const [p, a, c, w] = await Promise.all([
@@ -106,29 +124,54 @@ export function StoreProvider({ children }) {
       if (!dbError(p.error, 'load profile')) setProfile(p.data)
       if (!dbError(a.error, 'load addresses')) setAddresses(a.data.map(toAddress))
 
+      // This browser's copy belongs to this account already (not a guest bag): the account's copy wins,
+      // so items removed on another device don't come back from a stale copy here.
+      const ownCopy = localStorage.getItem('kv.owner') === uid
+      const ops = pendingRef.current
+      clearQueue()
       if (!dbError(c.error, 'load cart')) {
         const saved = c.data.map((r) => ({ key: cartKey(r.product_id, r.size), id: r.product_id, size: r.size, qty: r.qty }))
-        setCart((local) => {
-          const merged = new Map(saved.map((l) => [l.key, l]))
-          local.forEach((l) => { if (!merged.has(l.key)) merged.set(l.key, l) })
-          return [...merged.values()].filter((l) => findById(l.id))
-        })
-        // Push guest-cart lines the account didn't have yet.
         const local = JSON.parse(localStorage.getItem('kv.cart') || '[]')
-        const extra = local.filter((l) => findById(l.id) && !saved.some((s) => s.key === l.key))
-        if (extra.length)
-          supabase.from('cart_items').upsert(extra.map((l) => ({ user_id: uid, product_id: l.id, size: l.size, qty: l.qty })))
+        const extra = ownCopy ? [] : local.filter((l) => findById(l.id) && !saved.some((s) => s.key === l.key))
+        const lines = new Map([...saved, ...extra].map((l) => [l.key, l]))
+        const touched = new Set()
+        for (const o of ops) {
+          if (o.t !== 'cart') continue
+          const key = cartKey(o.id, o.size)
+          touched.add(key)
+          if (o.qty > 0) lines.set(key, { key, id: o.id, size: o.size, qty: o.qty }); else lines.delete(key)
+        }
+        setCart([...lines.values()].filter((l) => findById(l.id)))
+        // Write guest lines and queued changes to the account.
+        const up = [...lines.values()].filter((l) => findById(l.id) && (touched.has(l.key) || extra.some((x) => x.key === l.key)))
+        if (up.length)
+          supabase.from('cart_items').upsert(up.map((l) => ({ user_id: uid, product_id: l.id, size: l.size, qty: l.qty, updated_at: new Date().toISOString() })))
             .then(({ error }) => dbError(error, 'merge cart'))
+        for (const key of touched) {
+          if (lines.has(key)) continue
+          const o = ops.find((x) => x.t === 'cart' && cartKey(x.id, x.size) === key)
+          supabase.from('cart_items').delete().match({ user_id: uid, product_id: o.id, size: o.size }).then(({ error }) => dbError(error, 'merge cart'))
+        }
       }
       if (!dbError(w.error, 'load wishlist')) {
         const saved = w.data.map((r) => r.product_id)
         const local = JSON.parse(localStorage.getItem('kv.wishlist') || '[]')
-        const extra = local.filter((id) => !saved.includes(id) && findById(id))
-        setWishlist([...saved, ...extra])
-        if (extra.length)
-          supabase.from('wishlist_items').upsert(extra.map((product_id) => ({ user_id: uid, product_id })))
+        const extra = ownCopy ? [] : local.filter((id) => !saved.includes(id) && findById(id))
+        let next = [...saved, ...extra]
+        const changed = new Map()
+        for (const o of ops) if (o.t === 'wish') changed.set(o.id, o.on)
+        for (const [id, on] of changed) next = on ? (next.includes(id) ? next : [...next, id]) : next.filter((x) => x !== id)
+        setWishlist(next)
+        const add = [...extra, ...[...changed].filter(([, on]) => on).map(([id]) => id)].filter((id) => next.includes(id))
+        if (add.length)
+          supabase.from('wishlist_items').upsert([...new Set(add)].map((product_id) => ({ user_id: uid, product_id })))
             .then(({ error }) => dbError(error, 'merge wishlist'))
+        const del = [...changed].filter(([, on]) => !on).map(([id]) => id)
+        if (del.length)
+          supabase.from('wishlist_items').delete().eq('user_id', uid).in('product_id', del).then(({ error }) => dbError(error, 'merge wishlist'))
       }
+      localStorage.setItem('kv.owner', uid)
+      syncedRef.current = true
       loadOrders(uid)
       supabase.from('profiles').update({ last_seen_at: new Date().toISOString() }).eq('id', uid).then(() => {})
     })()
@@ -137,6 +180,7 @@ export function StoreProvider({ children }) {
 
   // ── Cart (kept in the browser for speed, mirrored to the DB when signed in) ──
   const saveLine = useCallback((id, size, qty) => {
+    if (!syncedRef.current) queueOp({ t: 'cart', id, size, qty })
     const u = uidRef.current
     if (!supabase || !u) return
     const q = qty > 0
@@ -183,6 +227,7 @@ export function StoreProvider({ children }) {
   // ── Wishlist ──
   const toggleWish = (id) => {
     const has = wishlist.includes(id)
+    if (!syncedRef.current) queueOp({ t: 'wish', id, on: !has })
     setWishlist((w) => (has ? w.filter((x) => x !== id) : [...w, id]))
     if (supabase && uid) {
       const q = has
@@ -280,6 +325,8 @@ export function StoreProvider({ children }) {
   const signOut = async () => {
     track('sign_out')
     if (supabase) await supabase.auth.signOut()
+    localStorage.removeItem('kv.owner')
+    clearQueue()
     setCart([]); setWishlist([]); setPromo(null)
   }
 
@@ -288,6 +335,8 @@ export function StoreProvider({ children }) {
       const email = profile?.email || session.user.email
       return {
         loggedIn: true,
+        // False until the profile row arrives: forms must not show or save the placeholder name before then.
+        loaded: !!profile,
         id: uid,
         name: profile?.full_name || email.split('@')[0],
         email,
@@ -298,7 +347,7 @@ export function StoreProvider({ children }) {
         addresses,
       }
     }
-    return { ...GUEST, ...guest, loggedIn: false, joined: null }
+    return { ...GUEST, ...guest, loggedIn: false, loaded: true, joined: null }
   }, [uid, profile, session, addresses, guest])
 
   const updateProfile = async ({ name, phone, size, prefs }) => {

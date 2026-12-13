@@ -22,11 +22,27 @@ export default function Checkout() {
   const navigate = useNavigate()
   const def = user.addresses.find((a) => a.default) || user.addresses[0] || {}
   const [step, setStep] = useState(0)
-  const [ship, setShip] = useState({ name: user.loggedIn ? user.name : '', phone: user.phone, email: user.email, line1: def.line1 || '', line2: def.line2 || '', city: def.city || '', state: def.state || '', pin: def.pin || '' })
+  const [ship, setShip] = useState({ name: user.loggedIn && user.loaded ? user.name : '', phone: user.phone, email: user.email, line1: def.line1 || '', line2: def.line2 || '', city: def.city || '', state: def.state || '', pin: def.pin || '' })
   const [pay, setPay] = useState('online')
   const [errors, setErrors] = useState({})
   const [placing, setPlacing] = useState(false)
   const [placeErr, setPlaceErr] = useState('')
+  // Opened before the account finished loading: fill in what's still blank once it arrives.
+  useEffect(() => {
+    if (!user.loggedIn || !user.loaded) return
+    const d = user.addresses.find((a) => a.default) || user.addresses[0] || {}
+    setShip((s) => {
+      const noAddr = !s.line1 && !s.line2 && !s.city && !s.state && !s.pin
+      return {
+        ...s,
+        name: s.name || user.name, phone: s.phone || user.phone, email: s.email || user.email,
+        ...(noAddr ? { line1: d.line1 || '', line2: d.line2 || '', city: d.city || '', state: d.state || '', pin: d.pin || '' } : {}),
+      }
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.loggedIn, user.loaded])
+  // Money taken but not yet confirmed: never offer to pay again for the same bag.
+  const [paidUnconfirmed, setPaidUnconfirmed] = useState(false)
   // The order created for this bag, kept so a cancelled payment can be retried without a duplicate order.
   const [pending, setPending] = useState(null)
   // Each step starts at the top of the form: otherwise, after "Continue" near the bottom of a
@@ -89,8 +105,12 @@ export default function Checkout() {
       if (ex instanceof PaymentCancelled) {
         track('payment_cancelled', { method: pay })
         setPlaceErr(`${ex.message} Your bag is saved, tap Pay to try again.`)
+      } else if (ex.paid && ex.confirmed === false) {
+        setPaidUnconfirmed(true)
+        setPlaceErr(ex.message)
       } else if (ex.paid) {
         setPending(null)
+        setPaidUnconfirmed(true)
         setPlaceErr('This order is already paid. Check your orders.')
       } else {
         setPlaceErr(ex.message || 'Could not place the order. Please try again.')
@@ -186,7 +206,7 @@ export default function Checkout() {
             {step < 2 ? (
               <button className="btn btn--dark" onClick={next}>Continue to {STEPS[step + 1].toLowerCase()}</button>
             ) : (
-              <button className="btn btn--gold" onClick={place} disabled={placing}>
+              <button className="btn btn--gold" onClick={place} disabled={placing || paidUnconfirmed}>
                 {placing ? <span className="spinner" /> : pay === 'cod' ? `Pay ${formatINR(advanceOf(total))} advance` : `Pay ${formatINR(total)}`}
               </button>
             )}

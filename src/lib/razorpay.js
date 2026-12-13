@@ -46,5 +46,14 @@ export async function payForOrder(orderId, { description } = {}) {
     checkout.on('payment.failed', (r) => { lastError = r?.error?.description || 'Payment failed.' })
     checkout.open()
   })
-  return post('/api/razorpay/verify', { orderId, ...response })
+  // The money has moved at this point. If our server can't be reached, the Razorpay webhook still
+  // marks the order paid, so tell the buyer that instead of showing a raw network error.
+  try {
+    return await post('/api/razorpay/verify', { orderId, ...response })
+  } catch (ex) {
+    if (ex instanceof TypeError || !ex.error) {
+      throw Object.assign(new Error(`Your payment went through, but we couldn't confirm it just now. Don't pay again: order #${orderId} will be confirmed automatically within a few minutes. Questions? Message us on WhatsApp.`), { paid: true, confirmed: false })
+    }
+    throw ex
+  }
 }
