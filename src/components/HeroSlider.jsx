@@ -5,7 +5,7 @@ import { findById, formatINR } from '../data/products'
 import Img, { preload } from './Img'
 import { Arrow, ArrowLeft } from './Icons'
 
-const DURATION = 6000 // every slide gets exactly this long
+const DURATION = 3000 // every slide gets exactly this long
 const WIPE = 1.1 // seconds
 const EASE = [0.76, 0, 0.24, 1]
 const HERO_SIZES = '(max-width: 700px) 100vw, (max-width: 1400px) 92vw, 1300px'
