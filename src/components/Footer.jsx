@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useStore } from '../context/StoreContext'
 import { CONTACT } from '../data/contact'
+import { businessName } from '../data/business'
 import { Logo } from './Navbar'
 import { Arrow, Instagram, Mail, Phone, WhatsApp } from './Icons'
 import { track } from '../lib/track'
@@ -43,7 +44,9 @@ export default function Footer() {
         <div>
           <h4>Help</h4>
           <Link to="/help">FAQ</Link>
-          <Link to="/help#shipping">Shipping</Link>
+          <Link to="/contact">Contact us</Link>
+          <Link to="/shipping-policy">Shipping policy</Link>
+          <Link to="/refund-policy">Refund &amp; cancellation</Link>
           <Link to="/help#sizing">Size guide</Link>
           <Link to="/profile?tab=orders">Track order</Link>
           <Link to="/about">Authenticity</Link>
@@ -65,7 +68,8 @@ export default function Footer() {
         </form>
       </div>
       <div className="container footer-bottom">
-        <span>© 2026 FlipDrip. All rights reserved.</span>
+        <span>© 2026 {businessName()}. All rights reserved.</span>
+        <span className="footer-legal"><Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link> · <Link to="/refund-policy">Refunds</Link> · <Link to="/shipping-policy">Shipping</Link></span>
         <span>Secure payments · UPI · Cards · COD</span>
       </div>
     </footer>

@@ -24,6 +24,7 @@ import Brands from './pages/Brands'
 import About from './pages/About'
 import Help from './pages/Help'
 import NotFound from './pages/NotFound'
+import { Contact, Privacy, RefundPolicy, ShippingPolicy, Terms } from './pages/Legal'
 
 // The admin portal is a separate bundle: shoppers never download it.
 const AdminApp = lazy(() => import('./admin/AdminApp'))
@@ -75,6 +76,11 @@ export default function App() {
             <Route path="/brands" element={wrap(<Brands />)} />
             <Route path="/about" element={wrap(<About />)} />
             <Route path="/help" element={wrap(<Help />)} />
+            <Route path="/contact" element={wrap(<Contact />)} />
+            <Route path="/shipping-policy" element={wrap(<ShippingPolicy />)} />
+            <Route path="/refund-policy" element={wrap(<RefundPolicy />)} />
+            <Route path="/terms" element={wrap(<Terms />)} />
+            <Route path="/privacy" element={wrap(<Privacy />)} />
             <Route path="*" element={wrap(<NotFound />)} />
           </Routes>
         </AnimatePresence>

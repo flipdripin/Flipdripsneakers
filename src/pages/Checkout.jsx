@@ -200,6 +200,7 @@ export default function Checkout() {
               )}
             </motion.div>
           </AnimatePresence>
+          {step === 2 && <p className="muted legal-consent">By paying, you agree to our <Link to="/terms">Terms</Link>, <Link to="/refund-policy">Refund &amp; cancellation</Link> and <Link to="/privacy">Privacy</Link> policies. No returns or exchanges for size or fit.</p>}
           {placeErr && <p className="err-text">{placeErr}</p>}
           <div className="checkout-nav">
             {step > 0 ? <button className="btn btn--ghost" onClick={() => setStep(step - 1)}>Back</button> : <Link to="/cart" className="btn btn--ghost">Back to bag</Link>}
