@@ -1,4 +1,4 @@
-import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useStore } from './context/StoreContext'
 import { AnimatePresence } from 'framer-motion'
 import AnnouncementBar from './components/AnnouncementBar'
@@ -9,7 +9,7 @@ import Toasts from './components/Toasts'
 import HelpBubble from './components/HelpBubble'
 import Page from './components/Page'
 import { useLenis } from './components/SmoothScroll'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react'
 import { track } from './lib/track'
 import Home from './pages/Home'
 import Shop from './pages/Shop'
@@ -32,8 +32,39 @@ const AdminApp = lazy(() => import('./admin/AdminApp'))
 export default function App() {
   const location = useLocation()
   const lenis = useLenis()
-  // Old page fades out first, then we jump to the top before the new one fades in.
-  const toTop = () => (lenis ? lenis.scrollTo(0, { immediate: true, force: true }) : window.scrollTo(0, 0))
+  const navType = useNavigationType()
+  // Remember where each page was scrolled to, so Back lands where the shopper left off.
+  const prevKey = useRef(location.key)
+  const nav = useRef({ key: location.key, type: navType })
+  nav.current = { key: location.key, type: navType }
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
+  }, [])
+  useLayoutEffect(() => {
+    // The old page is still on screen here (it fades out first), so scrollY is still its position.
+    if (prevKey.current !== location.key) sessionStorage.setItem('fd.scroll.' + prevKey.current, String(window.scrollY))
+    prevKey.current = location.key
+  }, [location.key])
+  const jump = (y) => {
+    if (!lenis) return window.scrollTo(0, y)
+    lenis.resize() // Lenis caches the page height; refresh it or it clamps to the old page's.
+    lenis.scrollTo(y, { immediate: true, force: true })
+  }
+  // Old page fades out first, then we jump (to the top, or back to the saved spot on Back/Forward).
+  const toTop = () => {
+    const { key, type } = nav.current
+    const saved = type === 'POP' ? Number(sessionStorage.getItem('fd.scroll.' + key)) : 0
+    if (!saved) return jump(0)
+    // Wait until the restored page is tall enough to scroll that far.
+    let tries = 0
+    const go = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight
+      if (max >= saved || tries++ > 40) jump(Math.min(saved, Math.max(max, 0)))
+      else requestAnimationFrame(go)
+    }
+    jump(0)
+    requestAnimationFrame(go)
+  }
   const wrap = (el) => <Page>{el}</Page>
   const navigate = useNavigate()
   const { toast } = useStore()

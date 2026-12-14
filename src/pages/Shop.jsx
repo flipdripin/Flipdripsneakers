@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { BRANDS, CATEGORIES, PRODUCTS, SIZES, discount, matches } from '../data/products'
 import ProductCard from '../components/ProductCard'
@@ -25,8 +25,16 @@ const PAGE = 48
 export default function Shop() {
   const [params, setParams] = useSearchParams()
   const [filtersOpen, setFiltersOpen] = useState(false)
-  const [shown, setShown] = useState(PAGE)
-  useEffect(() => setShown(PAGE), [params])
+  const { key } = useLocation()
+  // Keep how many products were loaded, so coming Back restores the same list (and scroll spot).
+  const [shown, setShown] = useState(() => Number(sessionStorage.getItem('fd.shown.' + key)) || PAGE)
+  const lastQuery = useRef(params.toString())
+  useEffect(() => {
+    if (lastQuery.current === params.toString()) return
+    lastQuery.current = params.toString()
+    setShown(PAGE)
+  }, [params])
+  useEffect(() => { sessionStorage.setItem('fd.shown.' + key, String(shown)) }, [key, shown])
   const get = (k) => params.getAll(k)
   const q = params.get('q') || ''
   const sort = params.get('sort') || 'featured'
