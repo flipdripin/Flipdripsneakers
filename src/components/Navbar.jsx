@@ -12,9 +12,10 @@ import { track } from '../lib/track'
 
 export function Logo({ light }) {
   return (
-    <Link to="/" className="logo" aria-label="FlipDrip home">
+    // A plain link on purpose: clicking the logo always reloads the site fresh from the home page.
+    <a href="/" className="logo" aria-label="FlipDrip home">
       <img src={light ? '/flipdrip-logo-light.png' : '/flipdrip-logo.png'} alt="FlipDrip" />
-    </Link>
+    </a>
   )
 }
 
