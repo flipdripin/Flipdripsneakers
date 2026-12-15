@@ -111,10 +111,10 @@ img, svg { display: block; }
 .nav--scrolled .nav-inner { height: 80px; }
 .logo { display: inline-flex; align-items: center; flex: none; }
 .logo { justify-self: center; }
-.logo img { height: 94px; width: auto; transition: transform 0.4s var(--ease), height 0.35s var(--ease); }
-.nav--scrolled .logo img { height: 67px; }
-.logo:hover img { transform: rotate(-3deg) scale(1.05); }
-.footer .logo img { height: 110px; }
+.logo img { height: 40px; width: auto; max-width: 100%; transition: transform 0.4s var(--ease), height 0.35s var(--ease); }
+.nav--scrolled .logo img { height: 32px; }
+.logo:hover img { transform: scale(1.04); }
+.footer .logo img { height: 46px; }
 .icon-btn--ig:hover { color: #fff; background: radial-gradient(circle at 30% 110%, #fdc468, #df4996 55%, #8a3ab9); }
 .nav-links { display: flex; align-items: center; gap: 4px; }
 .nav-link { position: relative; padding: 10px 14px; font-size: 0.84rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; display: inline-flex; gap: 4px; align-items: center; }
@@ -180,7 +180,7 @@ img, svg { display: block; }
 .drawer-head small { color: var(--muted); font-weight: 500; }
 .mobile-menu { position: absolute; inset: 0 auto 0 0; width: min(360px, 88vw); background: #fff; padding: 22px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
 .mobile-menu .drawer-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
-.mobile-menu .logo img { height: 55px; }
+.mobile-menu .logo img { height: 26px; }
 .mobile-links { display: flex; flex-direction: column; }
 .mobile-link { display: flex; align-items: center; justify-content: space-between; padding: 13px 4px; font-family: var(--display); font-size: 1.45rem; text-transform: uppercase; letter-spacing: 0.01em; border-bottom: 1px solid var(--line); transition: color 0.2s, padding 0.25s var(--ease); }
 .mobile-link svg { opacity: 0.25; transition: opacity 0.2s, transform 0.25s var(--ease); }
@@ -705,7 +705,7 @@ img, svg { display: block; }
   .hero-ctas .btn { padding: 13px 18px; }
   .nav-inner { height: 80px; gap: 8px; }
   .nav--scrolled .nav-inner { height: 76px; }
-  .logo img, .nav--scrolled .logo img { height: 65px; }
+  .logo img, .nav--scrolled .logo img { height: auto; width: min(46vw, 200px); }
   .cat-grid, .perks, .form-grid { grid-template-columns: 1fr 1fr; }
   .form-grid { grid-template-columns: 1fr; }
   .size-grid { grid-template-columns: repeat(4, 1fr); }

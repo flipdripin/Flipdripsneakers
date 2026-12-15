@@ -41,7 +41,7 @@ export default function AdminApp() {
   return (
     <div className="adm">
       <aside className={`adm-side ${menu ? 'adm-side--open' : ''}`}>
-        <Link to="/admin" className="adm-brand"><img src="/flipdrip-logo.png" alt="FlipDrip" /> <span>Admin</span></Link>
+        <Link to="/admin" className="adm-brand"><img src="/flipdrip-logo-light.png" alt="FlipDrip" /> <span>Admin</span></Link>
         <nav onClick={() => setMenu(false)}>
           {NAV.map(([to, label, end]) => <NavLink key={to} to={to} end={end}>{label}</NavLink>)}
         </nav>
@@ -73,7 +73,7 @@ function Gate({ state, email, signOut }) {
   return (
     <div className="adm-gate">
       <div className="adm-card adm-gate-card">
-        <img src="/flipdrip-logo.png" alt="FlipDrip" height="56" />
+        <img src="/flipdrip-logo.png" alt="FlipDrip" />
         <h1>Admin</h1>
         {state === 'checking' && <span className="spinner" />}
         {state === 'out' && (

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>FlipDrip — Authentic sneakers for the culture</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
-    <link rel="preload" as="image" href="/flipdrip-logo.png" />
+    <link rel="preload" as="image" href="/flipdrip-logo-tagline.png" />
     <link rel="preload" as="fetch" href="/api/catalog" crossorigin="anonymous" />
     <link rel="preconnect" href="https://cdn.shopify.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -13,15 +13,16 @@
     <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <style>
       .boot { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; background: #fff; }
-      .boot img { width: 140px; height: auto; animation: boot-pulse 1.4s ease-in-out infinite; }
+      .boot img { width: min(72vw, 340px); height: auto; animation: boot-in 0.6s ease-out both, boot-pulse 1.6s ease-in-out 0.6s infinite; }
       .boot span { width: 120px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, #eee 0 40%, #d3121c 40% 60%, #eee 60%) 0 0 / 250% 100%; animation: boot-bar 1.1s linear infinite; }
-      @keyframes boot-pulse { 50% { opacity: 0.55; } }
+      @keyframes boot-pulse { 50% { opacity: 0.6; } }
+      @keyframes boot-in { from { opacity: 0; transform: translateY(6px); } }
       @keyframes boot-bar { to { background-position: -150% 0; } }
     </style>
   </head>
   <body>
     <!-- Shown until the app has loaded the catalogue and renders (React replaces it). -->
-    <div id="root"><div class="boot"><img src="/flipdrip-logo.png" alt="FlipDrip" width="140" /><span></span></div></div>
+    <div id="root"><div class="boot"><img src="/flipdrip-logo-tagline.png" alt="FlipDrip: sneakers, luxury, hype" width="340" height="60" /><span></span></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
