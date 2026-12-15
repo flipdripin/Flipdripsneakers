@@ -10,11 +10,40 @@ import { Arrow, Bag, Close, Heart, Menu, Search, User, Chevron, Instagram } from
 import { CONTACT } from '../data/contact'
 import { track } from '../lib/track'
 
+// True when whatever is painted behind `ref` is dark. The store is light, but some phone
+// browsers and dark-mode extensions repaint it dark: then the black logo would vanish.
+function useDarkBackdrop(ref, enabled) {
+  const [dark, setDark] = useState(false)
+  useEffect(() => {
+    if (!enabled) return
+    const check = () => {
+      for (let n = ref.current; n; n = n.parentElement) {
+        const m = getComputedStyle(n).backgroundColor.match(/[\d.]+/g)
+        if (!m) continue
+        const [r, g, b, a = 1] = m.map(Number)
+        if (a < 0.5) continue
+        return setDark(0.2126 * r + 0.7152 * g + 0.0722 * b < 110)
+      }
+      setDark(false)
+    }
+    check()
+    // Dark-mode extensions inject their styles after load.
+    const mo = new MutationObserver(check)
+    mo.observe(document.head, { childList: true })
+    mo.observe(document.documentElement, { attributes: true })
+    const timers = [300, 1200, 3000].map((t) => setTimeout(check, t))
+    return () => { mo.disconnect(); timers.forEach(clearTimeout) }
+  }, [ref, enabled])
+  return dark
+}
+
 export function Logo({ light }) {
+  const ref = useRef(null)
+  const onDark = useDarkBackdrop(ref, !light)
   return (
     // A plain link on purpose: clicking the logo always reloads the site fresh from the home page.
-    <a href="/" className="logo" aria-label="FlipDrip home">
-      <img src={light ? '/flipdrip-logo-light.png' : '/flipdrip-logo.png'} alt="FlipDrip" />
+    <a href="/" className="logo" aria-label="FlipDrip home" ref={ref}>
+      <img src={light || onDark ? '/flipdrip-logo-light.png' : '/flipdrip-logo.png'} alt="FlipDrip" />
     </a>
   )
 }
