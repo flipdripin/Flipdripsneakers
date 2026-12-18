@@ -33,7 +33,7 @@ export default function Product() {
   useEffect(() => {
     if (!p) return
     viewed(p.id)
-    setSize(null); setView(0); setQty(1); setAdded(false); setDesc(null)
+    setSize(p.single ? p.sizes[0].label : null); setView(0); setQty(1); setAdded(false); setDesc(null)
     if (!hasChart(p.brand)) setSystem('UK')
     // The long description lives in the database, not in the catalogue file.
     let live = true
@@ -59,7 +59,7 @@ export default function Product() {
   const add = (buyNow) => {
     if (!size) {
       setShake((s) => s + 1)
-      toast('Pick a size first', 'err')
+      toast(p.sized ? 'Pick a size first' : 'Pick an option first', 'err')
       return
     }
     addToCart(p, size, qty, { open: !buyNow })
@@ -116,11 +116,12 @@ export default function Product() {
               <strong>{!picked && p.priceVaries && <small>From </small>}{formatINR(price)}</strong>
               {off > 0 && <><s>{formatINR(mrp)}</s><span className="tag tag--red">Save {formatINR(mrp - price)}</span></>}
             </div>
-            <small className="muted">Inclusive of all taxes · {price >= FREE_SHIPPING_OVER ? 'Free shipping' : `Free shipping over ${formatINR(FREE_SHIPPING_OVER)}`}{p.priceVaries && !picked ? ' · Price depends on size' : ''}</small>
-            {!p.inStock && <p className="err-text">Sold out in every size right now.</p>}
+            <small className="muted">Inclusive of all taxes · {price >= FREE_SHIPPING_OVER ? 'Free shipping' : `Free shipping over ${formatINR(FREE_SHIPPING_OVER)}`}{p.priceVaries && !picked ? ` · Price depends on ${p.sized ? 'size' : 'option'}` : ''}</small>
+            {!p.inStock && <p className="err-text">{p.sized ? 'Sold out in every size right now.' : 'Sold out right now.'}</p>}
 
+            {!p.single && <>
             <div className="size-head">
-              <strong>Select size</strong>
+              <strong>{p.sized ? 'Select size' : 'Choose option'}</strong>
               {systems && (
                 <div className="seg">
                   {systems.map((s) => <button key={s} className={system === s ? 'on' : ''} onClick={() => setSystem(s)}>{s}</button>)}
@@ -128,7 +129,7 @@ export default function Product() {
               )}
               {systems && <button className="link-btn" onClick={() => setGuide(true)}><Ruler width={16} /> Size guide</button>}
             </div>
-            <motion.div className="size-grid" key={shake} animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.4 }}>
+            <motion.div className={`size-grid ${p.sized ? '' : 'size-grid--options'}`} key={shake} animate={shake ? { x: [0, -10, 10, -6, 6, 0] } : {}} transition={{ duration: 0.4 }}>
               {p.sizes.map((s) => (
                 <motion.button key={s.label} whileTap={{ scale: 0.92 }} disabled={!s.ok} title={s.label} className={`size ${size === s.label ? 'size--on' : ''} ${!s.ok ? 'size--out' : ''}`} onClick={() => setSize(s.label)}>
                   {sizeIn(s, system, p.brand)}
@@ -137,7 +138,8 @@ export default function Product() {
                 </motion.button>
               ))}
             </motion.div>
-            {picked && <p className="muted">Selected: {picked.label}</p>}
+            {picked && p.sized && <p className="muted">Selected: {picked.label}</p>}
+            </>}
 
             <div className="buy-row">
               <QtyStepper value={qty} onChange={setQty} />
@@ -162,7 +164,7 @@ export default function Product() {
             {eta && <p className={eta === 'err' ? 'err-text' : 'ok-text'}>{eta === 'err' ? 'Enter a valid 6-digit pincode' : `Arrives between ${eta} · COD: 50% advance, rest on delivery`}</p>}
 
             <div className="pdp-perks">
-              <span><Shield width={18} /> 9-step legit check</span>
+              <span><Shield width={18} /> {p.sized ? '9-step legit check' : `Genuine ${p.brand}`}</span>
               <span><Truck width={18} /> Delivery in {DELIVERY.label}</span>
               <span><Lock width={18} /> Secure payments</span>
               <span><Box width={18} /> Original box</span>
@@ -170,10 +172,10 @@ export default function Product() {
 
             <div className="accordion">
               {[
-                ['desc', 'Description', desc || `The ${p.name}${p.colorway ? ` in ${p.colorway}` : ''}. Brand new and deadstock, with the original box and accessories.`],
-                ['details', 'Details', [`Brand: ${p.brand}`, p.line && `Line: ${p.line}`, `Category: ${p.category}`, p.colorway && `Colour: ${p.colorway}`, `Sizes in stock: ${p.sizes.filter((s) => s.ok).map((s) => s.label).join(', ') || 'none'}`, 'Condition: Brand new, deadstock'].filter(Boolean).join(' · ')],
+                ['desc', 'Description', desc || `The ${p.name}${p.colorway ? ` in ${p.colorway}` : ''}. Brand new${p.sized ? ' and deadstock' : ''}, with the original box and accessories.`],
+                ['details', 'Details', [`Brand: ${p.brand}`, p.line && `Line: ${p.line}`, `Category: ${p.category}`, p.colorway && `Colour: ${p.colorway}`, !p.single && `${p.sized ? 'Sizes' : 'Options'} in stock: ${p.sizes.filter((s) => s.ok).map((s) => s.label).join(', ') || 'none'}`, p.sized ? 'Condition: Brand new, deadstock' : 'Condition: Brand new, sealed'].filter(Boolean).join(' · ')],
                 ['ship', 'Shipping', `Delivery timeline: ${DELIVERY.label} from order, tracked all the way. Free shipping over ${formatINR(FREE_SHIPPING_OVER)}.`],
-                ['auth', 'Authenticity', 'Every pair passes our 9-step legit check and ships with a tamper-proof FlipDrip tag. If it is not authentic, you get 2x your money back.'],
+                ['auth', 'Authenticity', p.sized ? 'Every pair passes our 9-step legit check and ships with a tamper-proof FlipDrip tag. If it is not authentic, you get 2x your money back.' : `A genuine ${p.brand} product, brand new and sealed in its original box. If it is not genuine, you get 2x your money back.`],
               ].map(([k, t, d]) => (
                 <div key={k} className="acc-item">
                   <button onClick={() => setOpen(open === k ? '' : k)}>{t} {open === k ? <Minus width={16} /> : <Plus width={16} />}</button>

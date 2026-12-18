@@ -802,3 +802,10 @@ img, svg { display: block; }
 .footer-legal a { text-decoration: underline; text-underline-offset: 3px; }
 .legal-consent { font-size: 0.85rem; margin-top: 14px; }
 .legal-consent a { text-decoration: underline; }
+
+/* Options instead of sizes (MorningBlues audio): long labels, one per row. */
+.size-grid--options { grid-template-columns: 1fr; }
+.size-grid--options .size { text-align: left; padding: 13px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.size-grid--options .size-price { position: static; font-size: 0.85rem; }
+.quick-grid--options { grid-template-columns: 1fr; }
+.quick-grid--options button { padding: 8px 10px; text-align: left; }

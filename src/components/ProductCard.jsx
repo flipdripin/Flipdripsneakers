@@ -42,12 +42,15 @@ export default function ProductCard({ product: p, index = 0, inRail = false }) {
           <Img id={p.image} w={560} h={560} alt={p.name} className="card-img" />
         </Link>
         <span className="card-ship"><Truck width={13} height={13} /> Free shipping</span>
-        {p.inStock && <button className="quick-btn" onClick={() => setQuick(true)}>Quick add</button>}
+        {p.inStock && <button className="quick-btn" onClick={() => {
+          if (!p.single) return setQuick(true)
+          addToCart(p, p.sizes[0].label); toast(`Added ${p.name}`)
+        }}>Quick add</button>}
         <AnimatePresence>
           {quick && (
             <motion.div className="quick-sizes" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'tween', duration: 0.25 }}>
-              <span className="eyebrow">Select size{p.sizes.every((s) => s.label.startsWith('UK')) ? ' (UK)' : ''}</span>
-              <div className="quick-grid">
+              <span className="eyebrow">{p.sized ? `Select size${p.sizes.every((s) => s.label.startsWith('UK')) ? ' (UK)' : ''}` : 'Choose option'}</span>
+              <div className={`quick-grid ${p.sized ? '' : 'quick-grid--options'}`}>
                 {p.sizes.map((s) => (
                   <button key={s.label} disabled={!s.ok} title={s.label} onClick={() => { addToCart(p, s.label); toast(`Added ${p.name} · ${s.label}`); setQuick(false) }}>
                     {shortSize(s.label)}

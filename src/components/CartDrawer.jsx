@@ -51,7 +51,7 @@ export default function CartDrawer() {
                         </Link>
                         <div className="line-info">
                           <strong>{l.product.name}</strong>
-                          <small>{[l.size, l.product.colorway].filter(Boolean).join(' · ')}</small>
+                          <small>{[!l.product.single && l.size, l.product.colorway].filter(Boolean).join(' · ')}</small>
                           <div className="line-row">
                             <QtyStepper value={l.qty} onChange={(q) => setQty(l.key, q)} />
                             <span className="price">{formatINR(l.price * l.qty)}</span>

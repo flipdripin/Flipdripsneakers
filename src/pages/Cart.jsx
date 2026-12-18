@@ -76,12 +76,12 @@ export default function Cart() {
                     <Link to={`/product/${l.product.slug}`}><strong>{l.product.name}</strong></Link>
                     {l.product.colorway && <small className="muted">{l.product.colorway}</small>}
                     <div className="cart-controls">
-                      <label className="mini-select">
-                        Size
+                      {!l.product.single && <label className="mini-select">
+                        {l.product.sized ? 'Size' : 'Option'}
                         <select value={l.size} onChange={(e) => changeSize(l.key, e.target.value)}>
                           {l.product.sizes.filter((s) => s.ok || s.label === l.size).map((s) => <option key={s.label} value={s.label}>{s.label}{l.product.priceVaries ? ` · ${formatINR(s.price)}` : ''}</option>)}
                         </select>
-                      </label>
+                      </label>}
                       <QtyStepper value={l.qty} onChange={(q) => setQty(l.key, q)} />
                     </div>
                     <div className="cart-actions">

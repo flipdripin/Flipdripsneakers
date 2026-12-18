@@ -1,0 +1,62 @@
+{
+  "source": "https://www.morningblues.com/collections/all-product",
+  "currency": "USD",
+  "fetched": "2026-12-18",
+  "cdn": "https://cdn.shopify.com/s/files/1/0627/7519/7769/files/",
+  "products": [
+    {
+      "id": 15332176658505, "handle": "morningblues-headphone-vws-x1", "title": "MorningBlues Headphones VWS X1",
+      "variants": [["Default Title", "399.00", "599.00", true, ""]],
+      "images": ["X1_1200x1200_209c6491-e151-4c8a-8068-3068f738a2b9.jpg", "BF_2026_X1_ef403f2f-ef2e-4ff4-a04d-690e02ee7981.png", "4_66f44728-6744-44b3-8809-9d695b746081.jpg", "2_267177ca-f692-4161-ae24-10f9901a120d.jpg", "5.jpg", "1_7a71307c-1204-4655-9509-78cf0f2cd8ba.png", "X1-jamo.png", "BT-APP.jpg", "1200x1200-X1FIFA_World_Cup_2026.jpg", "x1-image-003.png"],
+      "description": "MorningBlues VWS X1 Wireless Smart Headphones\nDeep Connection, One NFC Tap Away.\nEnjoy seamless pairing with NFC headphones capability. Tap to share music or add friends. Crushes connect in just 3 seconds. Let VWS Headphones express what words can't.\nExclusively Developed Dynamic Screens\nMagnetic and detachable, this ultra-large 56mm OLED screen boasts stunning 480px HD clarity—bringing your style to life with vivid visuals and seamless music control.\nAuthorized Sound Aesthetics by Jamo\nEnjoy an Immersive Sound Experience. Equipped with 40mm Dynamic Drivers for an Expansive Soundstage. Outstanding Dynamic Performance Delivers a More Impactful and Immersive Musical Experience.\nPower Through the Day\nWith 60H Playtime, three noise-cancelling modes keep you in your zone.\nThree Noise-Reduction Modes\nAdaptable to Various Sound Environments.\nNormal/Transparent/ANC for One-Touch Switching.\nAll-Day Comfort\nDesigned for extended wear, the VWS X1 offers plush padding and an ergonomic over-ear fit for maximum comfort.\nImmersive Sound Meets Smart Design\nRevamp your audio experience with these smart headphones featuring dual Dynamic OLED Screens for personal expression. Paired with Qualcomm® Audio and support for APTX HD, AAC, SBC, and APTX Class codecs, the VWS X1 delivers crisp Bluetooth headphones performance with low latency. Compatible across iOS, Android, Windows, Mac, Switch, and Steam Deck."
+    },
+    {
+      "id": 7362803597385, "handle": "morningblues-record-r1", "title": "MorningBlues Record R1 Speaker",
+      "variants": [["Record Speaker", "995.00", "1699.00", true, "r1_image_4.png"], ["Record + Portrait Speaker", "1608.00", "3198.00", true, "R1T2.png"]],
+      "images": ["r1_6_86bd2d86-4e21-43ae-8ebe-3b25c005f9fb.png", "r1_image_4.png", "r1_image_5.png", "r1_image_1.png", "r1_image_6.png", "r1_image_2.png", "R1T2.png"],
+      "description": "• Art, music, and atmosphere — in one piece.\n• Real-Time Album Art That Comes Alive\n• 9 Dynamic Lyric Modes That Match Every Mood\n• Built-In Custom Clock for Everyday Living\n• Premium Hi-Fi Sound Powered by Jamo®\n• Anti-Glare Mirror Display for Day & Night Clarity\n• Seamless Lyrics Sync with Spotify, Apple Music & More — No Extra Apps Needed"
+    },
+    {
+      "id": 15581497131081, "handle": "morningblues-lyric-transparent-speaker-sonicglass-a1", "title": "MorningBlues Lyric SonicGlass A1 Speaker",
+      "variants": [["A1 Speaker", "759.00", "999.00", true, "A1_BG.png"], ["Speaker+ Music HUB", "1009.00", "1398.00", true, "A1_speaker_music_hub_5238d90b-bfc0-40ed-95d2-6b9fbc4bba6b.png"], ["Speaker+ Music HUB + Microphones", "1019.00", "1556.00", true, "A1_speaker_music_hub_mic.png"]],
+      "images": ["Turn_family_travel_and_pet_moments_into_a_living_slideshow_that_plays_with_your_music._1.png", "Turn_family_travel_and_pet_moments_into_a_living_slideshow_that_plays_with_your_music..png", "02_a1_photo_frame_7c1f6a47-9503-404c-a3a3-eaf7adfaf62c.png", "03_a1_clock_7f530b08-c632-4d45-99a2-c594e5a4612d.png", "04_a1_ambient.png", "06_a1_smartcontrol_02.png", "A1_BG.png", "A1_speaker_music_hub_5238d90b-bfc0-40ed-95d2-6b9fbc4bba6b.png", "A1_speaker_music_hub_mic.png"],
+      "description": "Meet SonicGlass A1, a lyric transparent speaker that turns your music into floating lyric, AI-powered visuals, ASMR white noise, and a cinematic room centerpiece for your desk, bedroom, or living room.\nRotate the Music Hub's white knob to seamlessly blend in vocals or unlock karaoke mode—pair it with the MorningBlues Music Hub 1, MorningBlues Microphone, and MorningBlues Lyric SonicGlass A1 Speaker to sing along as the lyrics flow, delivering an immersive home-singing experience."
+    },
+    {
+      "id": 7361114767433, "handle": "morningblues-t2", "title": "MorningBlues Stereo Frame Lyrics Speaker T2",
+      "variants": [["Portrait Lyrics Speaker", "659.00", "1499.00", true, "A1_speaker_music_hub_4716c46a-89df-4476-9229-ac2af9039606.png"], ["Portrait + Nightstand Speaker", "1098.00", "2798.00", true, "image-S1T2.jpg"]],
+      "images": ["A1_speaker_music_hub_4716c46a-89df-4476-9229-ac2af9039606.png", "T2-01.jpg", "T2-06.jpg", "T2-03.jpg", "T2-05.jpg", "T2-04.jpg", "T2-02.jpg", "T2-07.jpg", "image-S1T2.jpg"],
+      "description": "• 100+ Famous Masterpieces Collection\n• 14 Types of Dynamic Scene Lyrics\n• Customizable Photo Albums\n• 2 Types of Dynamic Real-Time Clock\n• Unique Meditation Window\n• 2K HD Paper-Like Screen\n• Triple-Frequency Hi-Fi Sound"
+    },
+    {
+      "id": 15534011416649, "handle": "morningblues-music-hub-1-speaker-controller", "title": "MorningBlues Music Hub 1",
+      "variants": [["Default Title", "329.00", "399.00", true, ""]],
+      "images": ["cartsee-campaign-606891-5434b962da0eedd00c1641cf37f4b58dtigsld.jpg", "HUB-image-1.jpg", "HUB-image-3.jpg", "HUB-image-2.jpg", "HUB-image-6.jpg", "HUB-image-4.jpg", "HUB-image-5.jpg", "f9f74ccd289ba7370fcf47eab3f6b420.jpg"],
+      "description": "MorningBlues Music Hub 1 is a physical music controller built for people tired of juggling apps, reconnecting Bluetooth, and relying on their phone for every adjustment. It lets you manage multiple speakers and music sources without delay or friction. No ecosystem lock-in—works with your existing setup, reduces interruptions, and keeps your listening experience stable, fast, and fully in your control.\nInstead of switching between Spotify, volume settings, and device menus, you get instant, tactile control over playback, volume, and modes in one place. Like a modern MIDI-style controller that translates physical actions into real-time commands , it lets you manage multiple speakers and music sources without delay or friction.\nRotate the Music Hub's white knob to seamlessly blend in vocals or unlock karaoke mode—pair it with the MorningBlues Music Hub 1, MorningBlues Microphone, and MorningBlues Lyric SonicGlass A1 Speaker to sing along as the lyrics flow, delivering an immersive home-singing experience."
+    },
+    {
+      "id": 7362803957833, "handle": "morningblues-cabinet-s1", "title": "MorningBlues Cabinet S1 Stereo Nightstand Speaker",
+      "variants": [["Default Title", "559.00", "1299.00", true, ""]],
+      "images": ["01_all_in_one.png", "02_wireless_charging.png", "03_gentle_wake_music.png", "04_custom_lighting.png", "05_hub_no_phone_v2.png", "S1-image-05.jpg"],
+      "description": "• Neoplasticism Aesthetics Bluetooth Speaker\n• Smart Sleep Aid and Wake-Up\n• Pure Stereo Surround Sound\n• Customizable Ambient Light Effects\n• Fingerprint Recognition Drawer\n• Seamless Wireless Charging\n• Versatile App"
+    },
+    {
+      "id": 15847666352201, "handle": "visual-home-audio-speaker-system-bundle", "title": "A1 + R1 Home Audio Bundle",
+      "variants": [["Default Title", "1709.00", "2698.00", true, ""]],
+      "images": ["A1R1.png", "01_a1_lyric.png", "04_a1_ambient.png", "03_a1_clock_7f530b08-c632-4d45-99a2-c594e5a4612d.png", "05_a1_hifi.png", "Record-r1-3_5edf87a6-0571-486b-bb8c-ccbf141bb6c1.jpg", "Record-r1-2_2d4faac8-ce8b-40e5-bf52-06c3d79801c3.jpg", "Record-r1-5.jpg"],
+      "description": "Where Music Becomes Art.\nExperience music in a whole new dimension with the MorningBlues A1 + R1 Bundle.\nThe SonicGlass A1 brings your favorite songs to life with floating lyrics and captivating visuals, while the Record R1 combines record-inspired design with rich, immersive Hi-Fi sound.\nTogether, they transform everyday listening into a multisensory experience — where sound, visuals, and design come together beautifully."
+    },
+    {
+      "id": 15697666179145, "handle": "visual-hi-fi-speaker-smart-control-set", "title": "Visual Hi-Fi R1 Speaker & Smart Control HUB Set",
+      "variants": [["Default Title", "1308.00", "2098.00", true, ""]],
+      "images": ["r1hub_3.png", "r1hub_4.png", "R1-white-image.jpg", "HUB-image_cbf93381-f80a-41af-9bd5-178d998696b5.jpg"],
+      "description": "See your music. Hear every detail. Control it without reaching for your phone.\nThe MorningBlues Record R1 + Music Hub 1 brings visual music and intuitive control together in one thoughtfully designed home audio setup.\nRecord R1 transforms everyday listening with Hi-Fi sound, real-time album artwork and dynamic lyrics, turning music into something you can both hear and see. Music Hub 1 puts essential controls within reach, with tactile buttons, EQ adjustment and customizable shortcuts designed to make listening feel more immediate.\nTogether, they create a more natural way to live with music — less time navigating screens, more time enjoying what’s playing."
+    },
+    {
+      "id": 15524689084489, "handle": "morningblues-morningblues-all-in-one-lifestyle-audio-setup", "title": "All-in-One Lifestyle Audio Setup",
+      "variants": [["Default Title", "2109.00", "4497.00", true, ""]],
+      "images": ["image-S1R1T2.jpg", "BT-APP.jpg"],
+      "description": "Where premium sound, living art, and mindful comfort converge. R1, T2, and S1 are not just devices—they are an integrated ecosystem designed to transform your space into a responsive environment for music, art, and restorative calm."
+    }
+  ]
+}

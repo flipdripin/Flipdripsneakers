@@ -31,8 +31,10 @@ const full = (u) => (u.startsWith('~') ? raw.cdn + u.slice(1) : u)
 
 export const PRODUCTS = raw.products.map((r) => {
   const sizes = r.z.map(([label, uk, price, mrp, ok]) => ({ label, uk, price, mrp, ok: !!ok }))
-  // One photo per shoe: only the first image is shown anywhere.
-  const gallery = r.g.slice(0, 1).map(full)
+  // Sneakers come in sizes ("UK 9"); other gear (MorningBlues audio) in options ("Record Speaker").
+  const sized = sizes.some((s) => /^(UK|US|EU)\b/.test(s.label))
+  // One photo per shoe (only the first image is shown); gear keeps its full photo set.
+  const gallery = (sized ? r.g.slice(0, 1) : r.g).map(full)
   return {
     id: r.i,
     slug: r.s,
@@ -46,6 +48,9 @@ export const PRODUCTS = raw.products.map((r) => {
     image: gallery[0],
     gallery,
     sizes,
+    sized,
+    // The one choice is picked for you when there is nothing to choose ("Standard").
+    single: !sized && sizes.length === 1,
     soldOut: sizes.filter((s) => !s.ok).map((s) => s.label),
     inStock: sizes.some((s) => s.ok),
     priceVaries: new Set(sizes.filter((s) => s.ok).map((s) => s.price)).size > 1,
