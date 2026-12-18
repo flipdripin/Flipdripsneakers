@@ -6,7 +6,7 @@ Add the MorningBlues audio range (scripts/morningblues.json, same owner as FlipD
   python3 scripts/import_morningblues.py --push    # ...and upsert the products into Supabase
 
 Names, photos and descriptions are kept exactly as on morningblues.com. Their prices are in US dollars:
-each one is converted at RATE rupees per dollar and then marked up by MARKUP (35%).
+each one is converted at RATE rupees per dollar and then marked up by MARKUP (38%).
 Each MorningBlues option ("Record Speaker", "Record + Portrait Speaker"...) is stored like a sneaker size,
 so checkout and place_order() price it the same way. Single-option products get the option "Standard".
 """
@@ -19,8 +19,8 @@ from import_crepdog import env, ssl_ctx  # same .env and certificate handling as
 import urllib.error, urllib.request
 
 ROOT = Path(__file__).resolve().parent.parent
-RATE = 93        # ₹ per US$ (December 2026)
-MARKUP = 1.35    # +35%
+RATE = 100       # ₹ per US$ (set by the owner)
+MARKUP = 1.38    # +38% (35% + 3%)
 BRAND, CATEGORY = 'MorningBlues', 'Audio'
 
 
