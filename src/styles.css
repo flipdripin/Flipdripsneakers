@@ -374,23 +374,22 @@ img, svg { display: block; }
 
 /* ── legit ─────────────────────────────────────── */
 .legit {
-  color: #fff; padding: 96px 0;
-  background:
-    radial-gradient(55% 70% at 85% 100%, rgba(200, 16, 46, 0.30), transparent 70%),
-    radial-gradient(45% 60% at 0% 0%, rgba(200, 16, 46, 0.12), transparent 70%),
-    linear-gradient(180deg, #0c0c0c 0%, #120507 100%);
+  color: var(--ink); padding: 96px 0;
+  background: linear-gradient(180deg, #efeeeb 0%, #e6e5e1 100%);
 }
-.legit .mono-label { color: #ff7586; }
+.legit .mono-label { color: var(--muted); }
+.legit .btn--light { background: var(--ink); color: #fff; }
+.legit .btn--light:hover { box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5); }
 .legit-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 80px; }
 .legit-intro { position: sticky; top: 120px; align-self: start; display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
 .legit-intro h2 { font-size: clamp(2.4rem, 4.4vw, 4rem); font-weight: 700; letter-spacing: -0.035em; line-height: 1.02; }
-.legit-intro p { font-size: 1.1rem; line-height: 1.6; opacity: 0.8; }
-.legit-item { border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
-.legit-item button { width: 100%; display: grid; grid-template-columns: 60px 1fr auto; text-align: left; align-items: center; padding: 26px 0; color: #fff; }
-.legit-item .mono { font-family: var(--mono); font-size: 0.82rem; color: #ff7586; }
+.legit-intro p { font-size: 1.1rem; line-height: 1.6; color: var(--ink-2); }
+.legit-item { border-bottom: 1px solid rgba(17, 17, 17, 0.12); }
+.legit-item button { width: 100%; display: grid; grid-template-columns: 60px 1fr auto; text-align: left; align-items: center; padding: 26px 0; color: var(--ink); }
+.legit-item .mono { font-family: var(--mono); font-size: 0.82rem; color: var(--muted); }
 .legit-item strong { font-size: 1.45rem; font-weight: 600; letter-spacing: -0.01em; transition: transform 0.3s var(--ease); }
 .legit-item button:hover strong { transform: translateX(6px); }
-.legit-item p { padding: 0 0 26px 60px; opacity: 0.75; line-height: 1.6; overflow: hidden; }
+.legit-item p { padding: 0 0 26px 60px; color: var(--ink-2); line-height: 1.6; overflow: hidden; }
 
 /* ── founder & stats ─────────────────────────────────────── */
 .founder { margin-top: 24px; margin-bottom: 72px; }
