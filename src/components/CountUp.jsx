@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useInView } from 'framer-motion'
 
-export default function CountUp({ to, suffix = '', duration = 1400 }) {
+export default function CountUp({ to, suffix = '', duration = 1400, plain = false }) {
   const ref = useRef(null)
   const inView = useInView(ref, { once: true })
   const [v, setV] = useState(0)
@@ -17,5 +17,5 @@ export default function CountUp({ to, suffix = '', duration = 1400 }) {
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [inView, to, duration])
-  return <span ref={ref}>{v.toLocaleString('en-IN')}{suffix}</span>
+  return <span ref={ref}>{plain ? v : v.toLocaleString('en-IN')}{suffix}</span>
 }

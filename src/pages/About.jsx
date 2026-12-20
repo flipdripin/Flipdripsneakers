@@ -14,7 +14,7 @@ export default function About() {
         </Reveal>
       </section>
       <section className="container stats">
-        <div><strong><CountUp to={50000} suffix="+" /></strong><small>Sneakerheads served</small></div>
+        <div><strong><CountUp to={5000} suffix="+" /></strong><small>Sneakerheads served</small></div>
         <div><strong><CountUp to={9} /></strong><small>Legit checks per pair</small></div>
         <div><strong><CountUp to={0} /></strong><small>Fakes shipped, ever</small></div>
       </section>

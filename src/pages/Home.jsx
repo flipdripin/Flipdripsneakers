@@ -189,21 +189,41 @@ export default function Home() {
 
       <LegitChecks />
 
-      <section className="section container founder">
-        <Reveal>
-          <span className="mono-label">Founder's note</span>
-          <h2 className="founder-quote">It started in 2020 with one pair of Air Jordan 1 Lows.</h2>
-        </Reveal>
-        <Reveal delay={0.1} className="founder-body">
-          <p>A simple flip led us into the world of hype, limited editions and late-night raffles. From selling on Instagram to building a full store, FlipDrip now serves sneakerheads across India.</p>
-          <p>We're not just sellers. We're collectors obsessed with the culture, and every pair is curated by people who wear them.</p>
-          <div className="founder-sign"><strong>The FlipDrip crew</strong><small>Est. 2020</small></div>
-        </Reveal>
-      </section>
-      <section className="container stats">
-        <div><strong><CountUp to={2020} /></strong><small>Founded</small></div>
-        <div><strong><CountUp to={50000} suffix="+" /></strong><small>Sneakerheads served</small></div>
-        <div><strong><CountUp to={PRODUCTS.length} suffix="+" /></strong><small>Styles listed</small></div>
+      <section className="container founder">
+        <div className="founder-panel">
+          <Reveal className="founder-head">
+            <span className="founder-pill">Founder's note</span>
+            <h2 className="founder-title">
+              We flipped one pair in 2021.<br />
+              <span className="founder-glow">We never stopped.</span>
+            </h2>
+            <p className="founder-lead">
+              It was a pair of Jordan 1 Lows, bought with money we didn't really have and sold before the box got a crease.
+              Since then: endless 3 a.m. raffles, a bedroom buried in shoeboxes, and 5,000+ sneakerheads across India rocking pairs we checked by hand.
+              We still open every box like it's ours, because half the time we wanted it for ourselves.
+            </p>
+            <span className="founder-sign">The FlipDrip crew · Est. 2021</span>
+          </Reveal>
+          <div className="founder-cols">
+            {[
+              [<CountUp key="y" to={2021} plain />, 'Founded', 'One pair, one Instagram post, zero sleep.'],
+              [<CountUp key="s" to={5000} suffix="+" />, 'Sneakerheads served', 'From first pairs to full-blown grail hunts.'],
+              [<CountUp key="p" to={PRODUCTS.length} suffix="+" />, 'Styles listed', 'Jordans, Yeezys, New Balance and more in one vault.'],
+              [<CountUp key="a" to={100} suffix="%" />, 'Authentic', 'Every pair passes a 9-step legit check before it ships.'],
+            ].map(([num, label, text], k) => (
+              <Reveal key={label} delay={0.08 * k} className="founder-col">
+                <small>{String(k + 1).padStart(2, '0')}</small>
+                <strong>{num}</strong>
+                <h3>{label}</h3>
+                <p>{text}</p>
+              </Reveal>
+            ))}
+          </div>
+          <div className="founder-ctas">
+            <Link to="/shop" className="btn btn--light">Shop the vault <Arrow width={16} height={16} /></Link>
+            <Link to="/about" className="btn btn--glass">Our story</Link>
+          </div>
+        </div>
       </section>
 
       <Perks />

@@ -386,11 +386,41 @@ img, svg { display: block; }
 .legit-item p { padding: 0 0 26px 60px; opacity: 0.75; line-height: 1.6; overflow: hidden; }
 
 /* ── founder & stats ─────────────────────────────────────── */
-.founder { display: grid; grid-template-columns: 1.4fr 1fr; gap: 80px; align-items: center; background: none; }
-.founder-quote { font-size: clamp(2.2rem, 4.6vw, 4.4rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.04; margin-top: 18px; }
-.founder-body { display: grid; gap: 18px; color: var(--ink-2); line-height: 1.7; font-size: 1.05rem; }
-.founder-sign { border-top: 1.5px solid var(--ink); padding-top: 18px; display: grid; gap: 4px; }
-.founder-sign small { font-family: var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-size: 0.75rem; }
+.founder { margin-top: 24px; margin-bottom: 72px; }
+.founder-panel {
+  position: relative; overflow: hidden; border-radius: 28px; color: #fff; text-align: center; padding: clamp(64px, 9vw, 120px) clamp(20px, 5vw, 72px) clamp(56px, 7vw, 88px);
+  background:
+    radial-gradient(1.2px 1.2px at 12% 22%, rgba(255,255,255,.55), transparent 60%), radial-gradient(1px 1px at 78% 14%, rgba(255,255,255,.45), transparent 60%),
+    radial-gradient(1.4px 1.4px at 34% 78%, rgba(255,255,255,.35), transparent 60%), radial-gradient(1px 1px at 90% 66%, rgba(255,255,255,.5), transparent 60%),
+    radial-gradient(1.2px 1.2px at 58% 8%, rgba(255,255,255,.4), transparent 60%), radial-gradient(1px 1px at 6% 88%, rgba(255,255,255,.35), transparent 60%),
+    radial-gradient(60% 55% at 50% 62%, rgba(200, 16, 46, 0.42), transparent 70%),
+    radial-gradient(90% 80% at 50% 100%, #2a070d, transparent 70%), #070707;
+  background-size: 340px 300px, 420px 360px, 380px 340px, 300px 280px, 460px 400px, 360px 320px, 100% 100%, 100% 100%, auto;
+}
+.founder-head { max-width: 1120px; margin: 0 auto; display: grid; justify-items: center; gap: 26px; }
+.founder-pill { border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.06); border-radius: 999px; padding: 7px 16px; font-size: 0.85rem; color: rgba(255,255,255,.85); }
+.founder-title { font-size: clamp(2.3rem, 5.6vw, 5rem); font-weight: 700; letter-spacing: -0.045em; line-height: 1.02; }
+.founder-glow { background: linear-gradient(90deg, #fff 0%, #ffd2d8 35%, #ff4d63 75%, #ff2a45 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.founder-lead { max-width: 680px; color: rgba(255,255,255,.62); font-size: 1.08rem; line-height: 1.75; }
+.founder-sign { font-family: var(--mono); letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.74rem; color: rgba(255,255,255,.5); }
+.founder-cols { display: grid; grid-template-columns: repeat(4, 1fr); max-width: 1080px; margin: clamp(48px, 7vw, 80px) auto 0; text-align: left; }
+.founder-col { padding: 6px 32px; border-left: 1px solid rgba(255,255,255,.12); display: grid; gap: 10px; align-content: start; }
+.founder-col:first-child { border-left: 0; }
+.founder-col small { font-family: var(--mono); font-size: 0.75rem; color: #ff7586; letter-spacing: 0.08em; }
+.founder-col strong { font-size: clamp(2rem, 3.4vw, 2.9rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1; }
+.founder-col h3 { font-size: 1.05rem; font-weight: 600; }
+.founder-col p { color: rgba(255,255,255,.55); line-height: 1.6; font-size: 0.95rem; }
+.founder-ctas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: clamp(44px, 6vw, 64px); }
+@media (max-width: 900px) {
+  .founder-cols { grid-template-columns: repeat(2, 1fr); row-gap: 36px; }
+  .founder-col:nth-child(3) { border-left: 0; }
+}
+@media (max-width: 520px) {
+  .founder-panel { border-radius: 20px; }
+  .founder-cols { grid-template-columns: 1fr; row-gap: 0; }
+  .founder-col { border-left: 0; border-top: 1px solid rgba(255,255,255,.12); padding: 22px 4px; }
+  .founder-col:first-child { border-top: 0; }
+}
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); margin-bottom: 72px; }
 .stats > div { padding: 40px 0 0 40px; border-left: 1px solid var(--line); }
 .stats > div:first-child { border-left: 0; padding-left: 0; }
