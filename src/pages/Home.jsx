@@ -198,7 +198,7 @@ export default function Home() {
               <span className="founder-glow">We never stopped.</span>
             </h2>
             <p className="founder-lead">
-              It was a pair of Jordan 1 Lows, bought with money we didn't really have and sold before the box got a crease.
+              It was a pair of Panda Dunks, bought with money we didn't really have and sold before the box got a crease.
               Since then: endless 3 a.m. raffles, a bedroom buried in shoeboxes, and 5,000+ sneakerheads across India rocking pairs we checked by hand.
               We still open every box like it's ours, because half the time we wanted it for ourselves.
             </p>

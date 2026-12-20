@@ -14,10 +14,10 @@ const HERO_SIZES = '(max-width: 700px) 100vw, (max-width: 1400px) 92vw, 1300px'
 const SLIDES = [
   { img: 'hero-jordan-1-chicago', to: '/shop?brand=Jordan', label: 'Jordan', bg: '#8a0d14', kicker: 'Air Jordan', title: ['Step into', 'greatness.'], copy: 'Jordan 1 Highs, Mids and Lows, plus 3s, 4s and 11s. Every pair verified by hand before it ships.', pos: '60% 50%' },
   { img: 'hero-on-cloud-runner', to: '/shop?cat=Running', label: 'Run club', bg: '#163f73', kicker: 'Run club pick', title: ['Built', 'to move.'], copy: 'Runners from On, Nike, Hoka, ASICS, Saucony and more, for runs that turn into the rest of your day.', pos: '70% 50%' },
-  { img: 'hero-new-balance-9060', to: '/shop?q=samba', label: 'Samba', bg: '#1f5040', kicker: 'Terrace classic', title: ['Samba', 'season.'], copy: 'The OG indoor trainer: soft leather, suede T-toe and the gum sole everyone is chasing.', pos: '50% 60%' },
-  { img: 'hero-adidas-adizero', to: '/shop?brand=New%20Balance', label: 'New Balance', bg: '#46505c', kicker: 'Grey days', title: ['Made for', 'the city.'], copy: 'Retro runners from New Balance: 1906R, 2002R, 9060, 530 and more. Comfort that looks the part.', pos: '50% 70%' },
-  { img: 'hero-jordan-1-low-travis', to: '/shop?tag=new', label: 'New drops', bg: '#5e4a82', kicker: 'Fresh in', title: ['New', 'drops.'], copy: 'Fresh pairs land in the vault every week. See what just arrived.', pos: '50% 50%' },
-  { img: '1787461361732-b147a1a2d886', to: '/shop?tag=hype', label: 'Hype', bg: '#1c1c1c', kicker: 'Grails', title: ['Black. White.', 'Forever.'], copy: 'Collabs and grails: Travis Scott, Off-White, SB Dunks and more. Limited sizes in the vault.', pos: '50% 50%' },
+  { img: '1718220095476-7916e897fc55', to: '/shop?q=samba', label: 'Samba', bg: '#1f5040', kicker: 'Terrace classic', title: ['Samba', 'season.'], copy: 'The OG indoor trainer: soft leather, suede T-toe and the gum sole everyone is chasing.', pos: '50% 60%' },
+  { img: 'hero-new-balance-9060', to: '/shop?brand=New%20Balance', label: 'New Balance', bg: '#46505c', kicker: 'Grey days', title: ['Made for', 'the city.'], copy: 'Retro runners from New Balance: 1906R, 2002R, 9060, 530 and more. Comfort that looks the part.', pos: '50% 70%' },
+  { img: 'hero-adidas-adizero', to: '/shop?tag=new', label: 'New drops', bg: '#5e4a82', kicker: 'Fresh in', title: ['New', 'drops.'], copy: 'Fresh pairs land in the vault every week. See what just arrived.', pos: '50% 50%' },
+  { img: 'hero-jordan-1-low-travis', to: '/shop?tag=hype', label: 'Hype', bg: '#1c1c1c', kicker: 'Grails', title: ['Black. White.', 'Forever.'], copy: 'Collabs and grails: Travis Scott, Off-White, SB Dunks and more. Limited sizes in the vault.', pos: '50% 50%' },
 ]
 
 export default function HeroSlider() {
