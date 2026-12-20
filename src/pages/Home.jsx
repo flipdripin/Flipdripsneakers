@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useStore } from '../context/StoreContext'
+import { BRAND_LOGOS } from '../data/brandLogos'
 import { CATEGORIES, PRODUCTS, TOP_BRANDS, discount, findById, matches } from '../data/products'
 import HeroSlider from '../components/HeroSlider'
 import ProductRail from '../components/ProductRail'
@@ -54,7 +55,11 @@ export default function Home() {
         <span className="eyebrow">Top brands</span>
         <div className="brand-strip-list">
           {TOP_BRANDS.map((b, i) => (
-            <Link key={b.name} to={`/shop?brand=${encodeURIComponent(b.name)}`} className={`wordmark wm-${i}`}>{b.name}</Link>
+            <Link key={b.name} to={`/shop?brand=${encodeURIComponent(b.name)}`} className={`wordmark wm-${i}${BRAND_LOGOS[b.name] ? ' wordmark--logo' : ''}`} aria-label={b.name}>
+              {BRAND_LOGOS[b.name]
+                ? <img src={BRAND_LOGOS[b.name].src} alt={b.name} style={{ '--h': `${BRAND_LOGOS[b.name].h}px` }} />
+                : b.name}
+            </Link>
           ))}
         </div>
         <Link to="/brands" className="link-arrow">View all</Link>

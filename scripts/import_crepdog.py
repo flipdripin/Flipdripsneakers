@@ -47,6 +47,11 @@ KEEP_UPPER = {'OG', 'SB', 'AJ', 'AJ1', 'AJ4', 'LV', 'UK', 'US', 'EU', 'GS', 'PS'
               'BAPE', 'KAWS', 'NOCTA', 'ACG', 'TN', 'ZX', 'NMD', 'FOG', 'CPFM', 'OFF', 'W', 'GORE-TEX'}
 
 
+
+def rebrand(text):
+    """The source store's copy names itself ("...only on Crepdog Crew"); FlipDrip shows its own name."""
+    return re.sub(r'crep\s*dog(\s+crew)?', 'FlipDrip', text, flags=re.I)
+
 def nice(text):
     """Title-case ALL-CAPS product text; leave mixed-case text alone."""
     text = re.sub(r'\s+', ' ', (text or '').strip())
@@ -136,7 +141,7 @@ def convert(r, now):
         'category': category(name, brand, line, tags_raw), 'colorway': colorway,
         'price': cheapest['p'], 'mrp': max(cheapest['m'], cheapest['p']),
         'images': [im['src'] for im in r['images']], 'sizes': sizes, 'tags': tags,
-        'published': (published or '')[:10], 'description': r.get('description_text') or '', 'url': r['url'],
+        'published': (published or '')[:10], 'description': rebrand(r.get('description_text') or ''), 'url': r['url'],
     }
 
 

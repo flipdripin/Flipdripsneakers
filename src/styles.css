@@ -264,6 +264,9 @@ img, svg { display: block; }
 .brand-strip-list { flex: 1; display: flex; justify-content: space-around; flex-wrap: wrap; gap: 18px; }
 .wordmark { font-size: 1.4rem; transition: transform 0.3s var(--ease), opacity 0.3s; opacity: 0.85; }
 .wordmark:hover { transform: translateY(-3px) scale(1.06); opacity: 1; }
+.wordmark--logo { display: inline-flex; align-items: center; height: 40px; }
+.wordmark--logo img { height: var(--h, 28px); width: auto; display: block; }
+.brand-strip-list { align-items: center; }
 .wm-0 { font-family: var(--display); font-style: italic; text-transform: uppercase; }
 .wm-1 { font-weight: 800; letter-spacing: -0.04em; text-transform: uppercase; font-style: italic; }
 .wm-2 { font-weight: 700; text-transform: lowercase; letter-spacing: -0.03em; }
@@ -809,3 +812,4 @@ img, svg { display: block; }
 .size-grid--options .size-price { position: static; font-size: 0.85rem; }
 .quick-grid--options { grid-template-columns: 1fr; }
 .quick-grid--options button { padding: 8px 10px; text-align: left; }
+@media (max-width: 560px) { .wordmark--logo img { height: calc(var(--h, 28px) * 0.8); } }
