@@ -48,6 +48,10 @@ KEEP_UPPER = {'OG', 'SB', 'AJ', 'AJ1', 'AJ4', 'LV', 'UK', 'US', 'EU', 'GS', 'PS'
 
 
 
+
+# FlipDrip sells every pair 5% under the source store's price (Dec 2026). MRP stays as listed.
+PRICE_FACTOR = 0.95
+
 def rebrand(text):
     """The source store's copy names itself ("...only on Crepdog Crew"); FlipDrip shows its own name."""
     return re.sub(r'crep\s*dog(\s+crew)?', 'FlipDrip', text, flags=re.I)
@@ -111,8 +115,9 @@ def convert(r, now):
     sizes = {}
     for v in r['variants']:
         label, kids = size_label(v['size'] or v['title'])
-        price = round(v['price'])
-        mrp = round(max(v['compare_at_price'] or 0, price))
+        listed = round(v['price'])
+        price = round(listed * PRICE_FACTOR)
+        mrp = round(max(v['compare_at_price'] or 0, listed))
         cur = sizes.get(label)
         if cur:  # same size listed under two colours: keep the cheapest one that is in stock
             if (v['available'] and not cur['ok']) or (v['available'] == cur['ok'] and price < cur['p']):
