@@ -51,6 +51,8 @@ KEEP_UPPER = {'OG', 'SB', 'AJ', 'AJ1', 'AJ4', 'LV', 'UK', 'US', 'EU', 'GS', 'PS'
 
 # FlipDrip sells every pair 5% under the source store's price (Dec 2026). MRP stays as listed.
 PRICE_FACTOR = 0.95
+# Pairs whose cheapest size is under ₹15,000 (after the 5% cut) go up 40%, MRP included, so the discount badge is unchanged (Dec 2026).
+LOW_PRICE_LINE, LOW_PRICE_BUMP = 15000, 1.4
 
 def rebrand(text):
     """The source store's copy names itself ("...only on Crepdog Crew"); FlipDrip shows its own name."""
@@ -128,6 +130,9 @@ def convert(r, now):
     sizes = sorted(sizes.values(), key=order)
     live = [z for z in sizes if z['ok']] or sizes
     cheapest = min(live, key=lambda z: z['p']) if live else {'p': 0, 'm': 0}
+    if live and cheapest['p'] < LOW_PRICE_LINE:  # pairs "from" under ₹15,000: every size and its MRP +40%
+        for z in sizes:
+            z['p'], z['m'] = round(z['p'] * LOW_PRICE_BUMP), round(z['m'] * LOW_PRICE_BUMP)
 
     tags_raw = r['tags']
     published = r.get('published_at') or r.get('created_at')
