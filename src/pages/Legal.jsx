@@ -54,9 +54,9 @@ export function Contact() {
     <LegalPage label="Help" title="Contact us">
       <p>Questions about a pair, your size or an order? Message us on WhatsApp for the fastest reply, or use any of the options below.</p>
       <ReachUs />
-      <h2>Business details</h2>
+      <h2>Office address</h2>
       <p>
-        <strong>{businessName()}</strong>{BUSINESS.legalName && BUSINESS.legalName !== BUSINESS.tradeName ? <> (trading as {BUSINESS.tradeName})</> : null}
+        <strong>{businessName().replace('FlipDrip', 'Flip Drip')}</strong>{BUSINESS.legalName && BUSINESS.legalName !== BUSINESS.tradeName ? <> (trading as {BUSINESS.tradeName})</> : null}
         {BUSINESS.address && <><br />{BUSINESS.address}</>}
         {BUSINESS.gstin && <><br />GSTIN: {BUSINESS.gstin}</>}
       </p>
