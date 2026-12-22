@@ -100,7 +100,7 @@ export const BRANDS = [...brandCounts.entries()]
 export const TOP_BRANDS = BRANDS.slice(0, 8)
 
 // ── Categories ───────────────────────────────────────────────────────────────
-const CATEGORY_ART = { Lifestyle: '1600185365483-26d7a4cc7519', Basketball: '1656944227421-416b1d2186c9', Running: '1491553895911-0055eca6402d', 'Retro Runner': '1667453799963-5509cd48986a', 'Hi-Tops': '1512374382149-233c42b6a83b', Training: '1606107557195-0e29a4b5b4aa' }
+const CATEGORY_ART = { Lifestyle: 'cat-lifestyle', Running: 'cat-running', 'Hi-Tops': 'cat-hitops', Basketball: 'cat-basketball', 'Retro Runner': 'cat-retro-runner', Training: 'cat-training', Slides: 'cat-slides', Luxury: 'cat-luxury' }
 export const CATEGORIES = ['Lifestyle', 'Running', 'Hi-Tops', 'Basketball', 'Retro Runner', 'Training', 'Slides', 'Luxury']
   .map((name) => ({ name, image: CATEGORY_ART[name] || firstImage((p) => p.category === name), count: PRODUCTS.filter((p) => p.category === name).length }))
   .filter((c) => c.count)
