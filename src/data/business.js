@@ -6,9 +6,9 @@ export const BUSINESS = {
   // Registered/legal name, e.g. "Tamish Sharma (Proprietor, FlipDrip)" or "FlipDrip Retail LLP".
   legalName: '',
   // Full postal address of the business, e.g. "12 Example Road, Rohini, New Delhi, Delhi 110085".
-  address: '',
+  address: '242 Espace, Nirvana Country, Sector 50, Gurugram, Haryana, India',
   // GSTIN, if registered.
-  gstin: '',
+  gstin: '06DOGPG2818H1Z3',
   // Named person customers can escalate complaints to (Consumer Protection (E-Commerce) Rules, 2020).
   grievanceOfficer: '',
   // City whose courts handle disputes, e.g. "New Delhi".
